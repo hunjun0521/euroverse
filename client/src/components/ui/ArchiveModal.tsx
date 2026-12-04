@@ -1,0 +1,147 @@
+import { useEffect, useState } from 'react'
+import { getSpotById } from '../../data/literarySpots'
+import { useGameStore } from '../../store/gameStore'
+
+export function ArchiveModal() {
+  const archiveSpotId = useGameStore((s) => s.archiveSpotId)
+  const closeArchive = useGameStore((s) => s.closeArchive)
+  const unlockSpotRewards = useGameStore((s) => s.unlockSpotRewards)
+  const unlockedStamps = useGameStore((s) => s.unlockedStamps)
+  const [watched, setWatched] = useState(false)
+  const [progress, setProgress] = useState(0)
+
+  const spot = archiveSpotId ? getSpotById(archiveSpotId) : undefined
+  const alreadyUnlocked = spot ? unlockedStamps.includes(spot.id) : false
+
+  useEffect(() => {
+    setWatched(false)
+    setProgress(0)
+  }, [archiveSpotId])
+
+  useEffect(() => {
+    if (!spot || watched || alreadyUnlocked) return
+    const timer = window.setInterval(() => {
+      setProgress((p) => {
+        const next = Math.min(100, p + 2)
+        if (next >= 100) {
+          setWatched(true)
+          unlockSpotRewards(spot.id, spot.costumeId)
+        }
+        return next
+      })
+    }, 120)
+    return () => window.clearInterval(timer)
+  }, [spot, watched, alreadyUnlocked, unlockSpotRewards])
+
+  if (!spot) return null
+
+  return (
+    <div
+      data-ui-root
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 md:p-8"
+      style={{ background: 'rgba(44,36,24,0.35)' }}
+      onClick={closeArchive}
+    >
+      <article
+        className="glass-panel relative max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button
+          type="button"
+          onClick={closeArchive}
+          className="absolute right-4 top-4 z-10 rounded-full border border-white/50 bg-white/70 px-3 py-1 font-serif text-sm text-[#2c2418]"
+        >
+          닫기
+        </button>
+
+        <div className="grid gap-0 md:grid-cols-[1.1fr_0.9fr]">
+          <div className="border-b border-white/30 p-5 md:border-b-0 md:border-r md:p-7">
+            <p className="font-serif text-xs tracking-[0.28em] text-[#b08d57] uppercase">
+              Literary Archive
+            </p>
+            <h2 className="mt-2 font-serif text-3xl font-semibold leading-tight text-[#2c2418] md:text-4xl">
+              {spot.workTitle}
+            </h2>
+            <p className="mt-1 font-serif text-base italic text-[#6b5a3e]">
+              {spot.author} · {spot.year}
+            </p>
+
+            <div className="mt-5 overflow-hidden rounded-xl border border-white/40 bg-[#1a1510]">
+              <div className="aspect-video w-full">
+                <iframe
+                  title={`${spot.workTitle} archive`}
+                  src={spot.videoUrl}
+                  className="h-full w-full"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                />
+              </div>
+            </div>
+
+            {!alreadyUnlocked && !watched && (
+              <div className="mt-3">
+                <div className="mb-1 flex justify-between font-serif text-xs text-[#6b5a3e]">
+                  <span>큐레이션 감상 중…</span>
+                  <span>{progress}%</span>
+                </div>
+                <div className="h-1.5 overflow-hidden rounded-full bg-white/50">
+                  <div
+                    className="h-full rounded-full bg-[#b08d57] transition-all duration-150"
+                    style={{ width: `${progress}%` }}
+                  />
+                </div>
+              </div>
+            )}
+
+            {(watched || alreadyUnlocked) && (
+              <div className="mt-4 rounded-xl border border-[#b08d57]/35 bg-[#b08d57]/10 px-4 py-3 font-serif text-sm text-[#2c2418]">
+                여권 스탬프 <strong>{spot.stampLabel}</strong> 과 의상{' '}
+                <strong>{spot.costumeName}</strong> 이 해금되었습니다.
+              </div>
+            )}
+          </div>
+
+          <div className="flex flex-col gap-5 p-5 md:p-7">
+            <figure>
+              <img
+                src={spot.image}
+                alt={spot.place}
+                className="max-h-48 w-full rounded-xl object-contain object-bottom"
+                style={{ background: 'linear-gradient(180deg, #f7f2ea 0%, #efe6d6 100%)' }}
+              />
+              <figcaption className="mt-2 font-serif text-sm text-[#6b5a3e]">
+                {spot.name} · {spot.place}
+              </figcaption>
+            </figure>
+
+            <section>
+              <h3 className="font-serif text-lg font-semibold text-[#2c2418]">장소와 작품</h3>
+              <p className="mt-2 font-serif text-[15px] leading-relaxed text-[#4a3f30]">
+                {spot.placeRelation}
+              </p>
+            </section>
+
+            <section>
+              <h3 className="font-serif text-lg font-semibold text-[#2c2418]">핵심 줄거리</h3>
+              <p className="mt-2 font-serif text-[15px] leading-relaxed text-[#4a3f30]">
+                {spot.summary}
+              </p>
+            </section>
+
+            <button
+              type="button"
+              onClick={() => {
+                unlockSpotRewards(spot.id, spot.costumeId)
+                setWatched(true)
+                setProgress(100)
+              }}
+              className="mt-auto rounded-full border border-[#b08d57]/50 bg-[#b08d57]/15 px-4 py-2.5 font-serif text-sm text-[#2c2418] transition hover:bg-[#b08d57]/25"
+            >
+              감상 완료 · 스탬프 & 의상 받기
+            </button>
+          </div>
+        </div>
+      </article>
+    </div>
+  )
+}
