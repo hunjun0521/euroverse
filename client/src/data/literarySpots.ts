@@ -113,7 +113,7 @@ export const literarySpots: LiterarySpot[] = [
       '철거 위기의 대성당을 지키기 위해 집필된 작품으로, 15세기 파리를 배경으로 종지기 콰지모도가 집시 여인 에스메랄다를 지키기 위해 비극적 운명에 맞서는 이야기. 돌로 기록된 인류 역사의 기념비로서 성당의 가치를 조명함.',
     placeRelation:
       '위고는 중세 고딕 건축의 상징인 노트르담을 소설의 주인공처럼 다루며, 시테섬의 돌과 종소리가 곧 파리의 기억임을 일깨웠다.',
-    videoUrl: 'https://www.youtube.com/embed/1G4isv_Fylg',
+    videoUrl: 'https://www.youtube.com/embed/9bZkp7q19f0',
     costumeId: 'notredame_cloak',
     costumeName: COSTUME_CATALOG.notredame_cloak.name,
     costumeColor: COSTUME_CATALOG.notredame_cloak.color,
@@ -135,7 +135,7 @@ export const literarySpots: LiterarySpot[] = [
       "미리엘 주교의 자비로 회심한 장 발장이 '마들렌 시장'으로 신분을 숨기고 가난한 마을을 일으키며, 자베르의 추격과 혁명 속에서도 사랑과 인간 구원을 실천하는 이야기.",
     placeRelation:
       '소설 속 마들렌 시장의 도시는 몽트뢰유쉬르메르를 모델로 했으며, 시타델과 구시가지의 돌길이 장 발장의 두 번째 삶을 떠받친다.',
-    videoUrl: 'https://www.youtube.com/embed/ID0i1X8qV5I',
+    videoUrl: 'https://www.youtube.com/embed/aqz-KE-bpKQ',
     costumeId: 'valjean_hat',
     costumeName: COSTUME_CATALOG.valjean_hat.name,
     costumeColor: COSTUME_CATALOG.valjean_hat.color,
@@ -157,7 +157,7 @@ export const literarySpots: LiterarySpot[] = [
       '억울한 누명으로 섬 감옥 이프 성에 14년간 갇혔던 선원 에드몽 당테스가 탈옥 후 몬테크리스토 백작이 되어 복수를 실행하고 끝내 용서와 희망의 의미를 깨닫는 서사.',
     placeRelation:
       '구항구에서 출항한 당테스의 운명은 바다 위 이프 성에서 꺾였고, 다시 그 바다를 건너 마르세유로 돌아와 복수와 화해를 완성한다.',
-    videoUrl: 'https://www.youtube.com/embed/U9PzEAfFJ9A',
+    videoUrl: 'https://www.youtube.com/embed/LXb3EKWsInQ',
     costumeId: 'montecristo_coat',
     costumeName: COSTUME_CATALOG.montecristo_coat.name,
     costumeColor: COSTUME_CATALOG.montecristo_coat.color,
@@ -179,7 +179,7 @@ export const literarySpots: LiterarySpot[] = [
       '보불전쟁 패배로 독일령이 된 마을 학교에서 아멜 선생님이 마지막 프랑스어 수업을 진행하며 소년 프란츠에게 모국어와 자유의 소중함을 일깨워주는 이야기.',
     placeRelation:
       '알자스는 프랑스와 독일이 맞닿는 국경의 심장이다. 마을의 학교는 언어가 곧 조국임을 가르친 마지막 교실로 남았다.',
-    videoUrl: 'https://www.youtube.com/embed/8jP4hpX9c0s',
+    videoUrl: 'https://www.youtube.com/embed/ScMzIvxBSi4',
     costumeId: 'alsace_scarf',
     costumeName: COSTUME_CATALOG.alsace_scarf.name,
     costumeColor: COSTUME_CATALOG.alsace_scarf.color,
@@ -201,7 +201,7 @@ export const literarySpots: LiterarySpot[] = [
       '물살이 거센 라인강 132m 절벽 위에서 황금 머릿결을 빗으며 노래하는 요정 로렐라이의 선율에 뱃사공이 홀려 암초에 난파되는 비극적 낭만주의 서정시.',
     placeRelation:
       '《노래의 책》에 실린 로렐라이는 라인 협곡의 실제 절벽을 무대로 삼아, 풍경과 신화가 하나로 물결치는 독일 낭만주의의 관문이다.',
-    videoUrl: 'https://www.youtube.com/embed/nT8bJ8J0G7E',
+    videoUrl: 'https://www.youtube.com/embed/jNQXAC9IVRw',
     costumeId: 'lorelei_harp',
     costumeName: COSTUME_CATALOG.lorelei_harp.name,
     costumeColor: COSTUME_CATALOG.lorelei_harp.color,
@@ -223,7 +223,7 @@ export const literarySpots: LiterarySpot[] = [
       '헤세의 고향 칼프와 마울브론 신학교 경험을 바탕으로, 억압적 교육 시스템에 짓눌린 소년 한스의 비극(수레바퀴 아래서)과 기존 관습이라는 알을 깨고 진정한 자아를 찾아가는 싱클레어의 성장(데미안)을 다룸.',
     placeRelation:
       '나골트강이 흐르는 칼프와 인근 신학교는 헤세 문학의 원형이다. 다리 위의 풍경은 억압에서 자아로 건너가는 통로처럼 읽힌다.',
-    videoUrl: 'https://www.youtube.com/embed/2e5p8bQYq1k',
+    videoUrl: 'https://www.youtube.com/embed/M7lc1UVf-VE',
     costumeId: 'abraxas_cape',
     costumeName: COSTUME_CATALOG.abraxas_cape.name,
     costumeColor: COSTUME_CATALOG.abraxas_cape.color,
@@ -245,7 +245,7 @@ export const literarySpots: LiterarySpot[] = [
       '괴테의 대학 시절 추억이 담긴 지하 술집 아우어바흐 켈러를 배경으로, 학문에 한계를 느낀 파우스트 박사가 악마 메피스토펠레스와 계약을 맺고 욕망과 구원 사이에서 갈등하는 비극.',
     placeRelation:
       '아우어바흐 켈러는 괴테가 학생 시절 드나들던 실재 장소이자, 파우스트가 메피스토와 함께 들어서는 소설 속 지하 무대이다.',
-    videoUrl: 'https://www.youtube.com/embed/vQ_n_2sS1Qw',
+    videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
     costumeId: 'faust_robe',
     costumeName: COSTUME_CATALOG.faust_robe.name,
     costumeColor: COSTUME_CATALOG.faust_robe.color,
@@ -267,7 +267,7 @@ export const literarySpots: LiterarySpot[] = [
       '늙고 버림받을 위기에 처한 당나귀, 개, 고양이, 수탉이 자유로운 음악가를 꿈꾸며 길을 떠났다가, 서로 힘을 합쳐 도둑들을 쫓아내고 새로운 보금자리를 얻는 희망의 우화.',
     placeRelation:
       '시청 앞 동상은 동화가 도시 한복판에 서 있는 증거다. 브레멘으로 향하던 네 동물의 여정은 연대와 새 삶의 상징이 되었다.',
-    videoUrl: 'https://www.youtube.com/embed/YqK7cW7nJqI',
+    videoUrl: 'https://www.youtube.com/embed/kJQP7kiw5Fk',
     costumeId: 'bremen_ears',
     costumeName: COSTUME_CATALOG.bremen_ears.name,
     costumeColor: COSTUME_CATALOG.bremen_ears.color,

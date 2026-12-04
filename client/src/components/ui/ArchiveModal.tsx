@@ -2,6 +2,88 @@ import { useEffect, useState } from 'react'
 import { getSpotById } from '../../data/literarySpots'
 import { useGameStore } from '../../store/gameStore'
 
+function CurationPlayer({
+  title,
+  image,
+  youtubeUrl,
+  progress,
+}: {
+  title: string
+  image: string
+  youtubeUrl?: string
+  progress: number
+}) {
+  const [mode, setMode] = useState<'dummy' | 'youtube'>('dummy')
+
+  return (
+    <div className="overflow-hidden rounded-xl border border-white/40 bg-[#1a1510]">
+      <div className="flex gap-2 border-b border-white/10 px-3 py-2">
+        <button
+          type="button"
+          onClick={() => setMode('dummy')}
+          className="rounded-full px-3 py-1 font-serif text-xs"
+          style={{
+            background: mode === 'dummy' ? 'rgba(176,141,87,0.35)' : 'rgba(255,255,255,0.08)',
+            color: '#f4efe6',
+          }}
+        >
+          큐레이션 영상
+        </button>
+        <button
+          type="button"
+          onClick={() => setMode('youtube')}
+          className="rounded-full px-3 py-1 font-serif text-xs"
+          style={{
+            background: mode === 'youtube' ? 'rgba(176,141,87,0.35)' : 'rgba(255,255,255,0.08)',
+            color: '#f4efe6',
+          }}
+        >
+          YouTube
+        </button>
+      </div>
+
+      <div className="relative aspect-video w-full">
+        {mode === 'youtube' && youtubeUrl ? (
+          <iframe
+            title={`${title} archive`}
+            src={youtubeUrl}
+            className="h-full w-full"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowFullScreen
+          />
+        ) : (
+          <div
+            className="relative flex h-full w-full items-end justify-start overflow-hidden p-5"
+            style={{
+              backgroundImage: `linear-gradient(180deg, rgba(26,21,16,0.15), rgba(26,21,16,0.82)), url(${image})`,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+            }}
+          >
+            <div className="absolute inset-0 flex items-center justify-center">
+              <div className="flex h-14 w-14 items-center justify-center rounded-full border border-[#f0d9a0]/50 bg-black/35 backdrop-blur-sm">
+                <div
+                  className="ml-1 h-0 w-0 border-y-[8px] border-y-transparent border-l-[14px]"
+                  style={{ borderLeftColor: '#f4efe6' }}
+                />
+              </div>
+            </div>
+            <div className="relative z-10 w-full">
+              <p className="font-serif text-sm text-[#f4efe6]/90">{title} · 3–5분 큐레이션</p>
+              <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/20">
+                <div
+                  className="h-full rounded-full bg-[#d4b896] transition-all duration-150"
+                  style={{ width: `${progress}%` }}
+                />
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
 export function ArchiveModal() {
   const archiveSpotId = useGameStore((s) => s.archiveSpotId)
   const closeArchive = useGameStore((s) => s.closeArchive)
@@ -66,16 +148,13 @@ export function ArchiveModal() {
               {spot.author} · {spot.year}
             </p>
 
-            <div className="mt-5 overflow-hidden rounded-xl border border-white/40 bg-[#1a1510]">
-              <div className="aspect-video w-full">
-                <iframe
-                  title={`${spot.workTitle} archive`}
-                  src={spot.videoUrl}
-                  className="h-full w-full"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                />
-              </div>
+            <div className="mt-5">
+              <CurationPlayer
+                title={spot.workTitle}
+                image={spot.image}
+                youtubeUrl={spot.videoUrl}
+                progress={alreadyUnlocked || watched ? 100 : progress}
+              />
             </div>
 
             {!alreadyUnlocked && !watched && (

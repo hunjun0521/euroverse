@@ -115,15 +115,25 @@ export function Avatar({
 
       {/* Accessories */}
       {accessoryColor && accessory === 'alsace_scarf' && (
-        <mesh position={[0, 1.35, 0.12]} rotation={[0.4, 0, 0]}>
-          <torusGeometry args={[0.2, 0.045, 8, 20]} />
-          <meshStandardMaterial color={accessoryColor} />
-        </mesh>
+        <group position={[0, 1.38, 0.05]}>
+          <mesh rotation={[0.55, 0, 0]}>
+            <torusGeometry args={[0.26, 0.07, 10, 24]} />
+            <meshStandardMaterial color={accessoryColor} roughness={0.7} />
+          </mesh>
+          <mesh position={[0.12, -0.22, 0.18]} rotation={[0.2, 0.3, 0.4]}>
+            <boxGeometry args={[0.12, 0.45, 0.04]} />
+            <meshStandardMaterial color="#c45a45" />
+          </mesh>
+          <mesh position={[-0.05, -0.18, 0.2]} rotation={[0.15, -0.2, -0.25]}>
+            <boxGeometry args={[0.1, 0.35, 0.035]} />
+            <meshStandardMaterial color="#f2e6d4" />
+          </mesh>
+        </group>
       )}
       {accessoryColor && accessory === 'lorelei_harp' && (
-        <mesh position={[0.38, 1.1, 0.1]} rotation={[0, 0, 0.2]}>
-          <torusGeometry args={[0.16, 0.025, 8, 24, Math.PI * 1.4]} />
-          <meshStandardMaterial color={accessoryColor} metalness={0.85} roughness={0.25} />
+        <mesh position={[0.42, 1.15, 0.12]} rotation={[0, 0.2, 0.15]} castShadow>
+          <torusGeometry args={[0.2, 0.035, 10, 28, Math.PI * 1.45]} />
+          <meshStandardMaterial color={accessoryColor} metalness={0.9} roughness={0.2} emissive={accessoryColor} emissiveIntensity={0.2} />
         </mesh>
       )}
 
