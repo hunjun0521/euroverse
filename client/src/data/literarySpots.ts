@@ -26,11 +26,18 @@ export interface LiterarySpot {
   costumeId: CostumeId
   costumeName: string
   costumeColor: string
-  /** World-space position on the France→Germany floor map */
+  /** World-space position — France west / Germany east across the Rhine */
   position: [number, number, number]
   radius: number
   stampLabel: string
 }
+
+export const WORLD_BOUNDS = {
+  minX: -110,
+  maxX: 110,
+  minZ: -75,
+  maxZ: 75,
+} as const
 
 export const COSTUME_CATALOG: Record<
   CostumeId,
@@ -66,7 +73,7 @@ export const COSTUME_CATALOG: Record<
   },
   lorelei_harp: {
     id: 'lorelei_harp',
-    name: '황금빛 로렐라이 하프 소품',
+    name: '황금빛 로렐라이 하프',
     description: '라인강 절벽의 선율을 머금은 하프',
     color: '#c9a227',
     slot: 'accessory',
@@ -95,8 +102,8 @@ export const COSTUME_CATALOG: Record<
 }
 
 /**
- * West (France) → East (Germany) layout on X axis.
- * Negative X = France, Positive X = Germany.
+ * Wide literary continent (~radius 100).
+ * Negative X = France, X≈0 = Rhine + border bridge, Positive X = Germany.
  */
 export const literarySpots: LiterarySpot[] = [
   {
@@ -110,15 +117,15 @@ export const literarySpots: LiterarySpot[] = [
     place: '시테섬 노트르담 대성당',
     image: '/images/landmarks/paris.png',
     summary:
-      '철거 위기의 대성당을 지키기 위해 집필된 작품으로, 15세기 파리를 배경으로 종지기 콰지모도가 집시 여인 에스메랄다를 지키기 위해 비극적 운명에 맞서는 이야기. 돌로 기록된 인류 역사의 기념비로서 성당의 가치를 조명함.',
+      '철거 위기의 대성당을 지키기 위해 집필된 작품으로, 15세기 파리를 배경으로 종지기 콰지모도가 집시 여인 에스메랄다를 지키기 위해 비극적 운명에 맞서는 이야기.',
     placeRelation:
       '위고는 중세 고딕 건축의 상징인 노트르담을 소설의 주인공처럼 다루며, 시테섬의 돌과 종소리가 곧 파리의 기억임을 일깨웠다.',
     videoUrl: 'https://www.youtube.com/embed/9bZkp7q19f0',
     costumeId: 'notredame_cloak',
     costumeName: COSTUME_CATALOG.notredame_cloak.name,
     costumeColor: COSTUME_CATALOG.notredame_cloak.color,
-    position: [-18, 0, 4],
-    radius: 3.2,
+    position: [-88, 0, 28],
+    radius: 10,
     stampLabel: 'PARIS',
   },
   {
@@ -129,7 +136,7 @@ export const literarySpots: LiterarySpot[] = [
     workTitle: '레미제라블',
     author: '빅토르 위고',
     year: '1862',
-    place: '몽트뢰유쉬르메르 시타델 성곽과 구시가지',
+    place: '시타델 성곽과 구시가지',
     image: '/images/landmarks/montreuil.png',
     summary:
       "미리엘 주교의 자비로 회심한 장 발장이 '마들렌 시장'으로 신분을 숨기고 가난한 마을을 일으키며, 자베르의 추격과 혁명 속에서도 사랑과 인간 구원을 실천하는 이야기.",
@@ -139,8 +146,8 @@ export const literarySpots: LiterarySpot[] = [
     costumeId: 'valjean_hat',
     costumeName: COSTUME_CATALOG.valjean_hat.name,
     costumeColor: COSTUME_CATALOG.valjean_hat.color,
-    position: [-14, 0, -6],
-    radius: 3.2,
+    position: [-72, 0, -42],
+    radius: 10,
     stampLabel: 'MONTREUIL',
   },
   {
@@ -161,8 +168,8 @@ export const literarySpots: LiterarySpot[] = [
     costumeId: 'montecristo_coat',
     costumeName: COSTUME_CATALOG.montecristo_coat.name,
     costumeColor: COSTUME_CATALOG.montecristo_coat.color,
-    position: [-10, 0, 8],
-    radius: 3.2,
+    position: [-58, 0, 58],
+    radius: 10,
     stampLabel: 'MARSEILLE',
   },
   {
@@ -173,7 +180,7 @@ export const literarySpots: LiterarySpot[] = [
     workTitle: '마지막 수업',
     author: '알퐁스 도데',
     year: '1873',
-    place: '스트라스부르 인근 시골 마을 학교 (프랑스-독일 국경 거점)',
+    place: '스트라스부르 인근 시골 마을 학교',
     image: '/images/landmarks/alsace.png',
     summary:
       '보불전쟁 패배로 독일령이 된 마을 학교에서 아멜 선생님이 마지막 프랑스어 수업을 진행하며 소년 프란츠에게 모국어와 자유의 소중함을 일깨워주는 이야기.',
@@ -183,19 +190,19 @@ export const literarySpots: LiterarySpot[] = [
     costumeId: 'alsace_scarf',
     costumeName: COSTUME_CATALOG.alsace_scarf.name,
     costumeColor: COSTUME_CATALOG.alsace_scarf.color,
-    position: [-3, 0, 0],
-    radius: 3.4,
+    position: [-28, 0, 6],
+    radius: 11,
     stampLabel: 'ALSACE',
   },
   {
     id: 'lorelei',
-    name: '라인강 로렐라이',
+    name: '로렐라이 언덕',
     nameEn: 'Rhein / Lorelei',
     country: 'germany',
     workTitle: '로렐라이',
     author: '하인리히 하이네',
     year: '1827',
-    place: '장크트고아르스하우젠 라인강 협곡 (프랑스 국경 인접 관문)',
+    place: '라인강 협곡 절벽',
     image: '/images/landmarks/lorelei.png',
     summary:
       '물살이 거센 라인강 132m 절벽 위에서 황금 머릿결을 빗으며 노래하는 요정 로렐라이의 선율에 뱃사공이 홀려 암초에 난파되는 비극적 낭만주의 서정시.',
@@ -205,8 +212,8 @@ export const literarySpots: LiterarySpot[] = [
     costumeId: 'lorelei_harp',
     costumeName: COSTUME_CATALOG.lorelei_harp.name,
     costumeColor: COSTUME_CATALOG.lorelei_harp.color,
-    position: [4, 0, -5],
-    radius: 3.2,
+    position: [26, 0, -22],
+    radius: 10,
     stampLabel: 'LORELEI',
   },
   {
@@ -217,18 +224,18 @@ export const literarySpots: LiterarySpot[] = [
     workTitle: '수레바퀴 아래서 & 데미안',
     author: '헤르만 헤세',
     year: '1906 / 1919',
-    place: '칼프 헤세 생가 & 나골트강 다리 (인근 마울브론 신학교)',
+    place: '칼프 헤세 생가 & 나골트강 다리',
     image: '/images/landmarks/calw.png',
     summary:
-      '헤세의 고향 칼프와 마울브론 신학교 경험을 바탕으로, 억압적 교육 시스템에 짓눌린 소년 한스의 비극(수레바퀴 아래서)과 기존 관습이라는 알을 깨고 진정한 자아를 찾아가는 싱클레어의 성장(데미안)을 다룸.',
+      '억압적 교육 시스템에 짓눌린 소년 한스의 비극과 기존 관습이라는 알을 깨고 진정한 자아를 찾아가는 싱클레어의 성장을 다룸.',
     placeRelation:
       '나골트강이 흐르는 칼프와 인근 신학교는 헤세 문학의 원형이다. 다리 위의 풍경은 억압에서 자아로 건너가는 통로처럼 읽힌다.',
     videoUrl: 'https://www.youtube.com/embed/M7lc1UVf-VE',
     costumeId: 'abraxas_cape',
     costumeName: COSTUME_CATALOG.abraxas_cape.name,
     costumeColor: COSTUME_CATALOG.abraxas_cape.color,
-    position: [10, 0, 5],
-    radius: 3.2,
+    position: [52, 0, 38],
+    radius: 10,
     stampLabel: 'CALW',
   },
   {
@@ -242,15 +249,15 @@ export const literarySpots: LiterarySpot[] = [
     place: '라이프치히 아우어바흐 켈러',
     image: '/images/landmarks/leipzig.png',
     summary:
-      '괴테의 대학 시절 추억이 담긴 지하 술집 아우어바흐 켈러를 배경으로, 학문에 한계를 느낀 파우스트 박사가 악마 메피스토펠레스와 계약을 맺고 욕망과 구원 사이에서 갈등하는 비극.',
+      '지하 술집 아우어바흐 켈러를 배경으로, 학문에 한계를 느낀 파우스트 박사가 악마 메피스토펠레스와 계약을 맺고 욕망과 구원 사이에서 갈등하는 비극.',
     placeRelation:
       '아우어바흐 켈러는 괴테가 학생 시절 드나들던 실재 장소이자, 파우스트가 메피스토와 함께 들어서는 소설 속 지하 무대이다.',
     videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
     costumeId: 'faust_robe',
     costumeName: COSTUME_CATALOG.faust_robe.name,
     costumeColor: COSTUME_CATALOG.faust_robe.color,
-    position: [16, 0, -3],
-    radius: 3.2,
+    position: [78, 0, -32],
+    radius: 10,
     stampLabel: 'LEIPZIG',
   },
   {
@@ -261,22 +268,47 @@ export const literarySpots: LiterarySpot[] = [
     workTitle: '브레멘 음악대',
     author: '그림 형제',
     year: '1819',
-    place: '브레멘 시청 옆 브레멘 음악대 동상',
+    place: '브레멘 시청 옆 음악대 동상',
     image: '/images/landmarks/bremen.png',
     summary:
-      '늙고 버림받을 위기에 처한 당나귀, 개, 고양이, 수탉이 자유로운 음악가를 꿈꾸며 길을 떠났다가, 서로 힘을 합쳐 도둑들을 쫓아내고 새로운 보금자리를 얻는 희망의 우화.',
+      '버림받을 위기에 처한 당나귀, 개, 고양이, 수탉이 자유로운 음악가를 꿈꾸며 길을 떠났다가 힘을 합쳐 도둑들을 쫓아내는 희망의 우화.',
     placeRelation:
       '시청 앞 동상은 동화가 도시 한복판에 서 있는 증거다. 브레멘으로 향하던 네 동물의 여정은 연대와 새 삶의 상징이 되었다.',
     videoUrl: 'https://www.youtube.com/embed/kJQP7kiw5Fk',
     costumeId: 'bremen_ears',
     costumeName: COSTUME_CATALOG.bremen_ears.name,
     costumeColor: COSTUME_CATALOG.bremen_ears.color,
-    position: [20, 0, 6],
-    radius: 3.2,
+    position: [98, 0, 44],
+    radius: 10,
     stampLabel: 'BREMEN',
   },
 ]
 
+/** Ordered path nodes for the stone trail (Alsace ↔ Lorelei crosses the Rhine bridge). */
+export const PATH_NODES: [number, number, number][] = [
+  [-88, 0.04, 28],
+  [-72, 0.04, -42],
+  [-58, 0.04, 58],
+  [-28, 0.04, 6],
+  [-8, 0.04, 0],
+  [8, 0.04, 0],
+  [26, 0.04, -22],
+  [52, 0.04, 38],
+  [78, 0.04, -32],
+  [98, 0.04, 44],
+]
+
 export function getSpotById(id: string) {
   return literarySpots.find((s) => s.id === id)
+}
+
+export function getTerrainHeight(x: number, z: number): number {
+  const hills =
+    Math.sin(x * 0.035) * Math.cos(z * 0.028) * 1.8 +
+    Math.sin(x * 0.012 + 1.7) * 1.1 +
+    Math.cos(z * 0.018 - 0.4) * 0.9
+  // Flatten near Rhine corridor and around landmarks
+  const nearRiver = Math.max(0, 1 - Math.abs(x) / 14)
+  const riverCut = nearRiver * nearRiver * hills
+  return Math.max(0, hills - riverCut) * 0.55
 }

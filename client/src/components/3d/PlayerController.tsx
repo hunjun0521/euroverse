@@ -1,12 +1,16 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
-import { literarySpots } from '../../data/literarySpots'
+import {
+  getTerrainHeight,
+  literarySpots,
+  WORLD_BOUNDS,
+} from '../../data/literarySpots'
 import { useGameStore } from '../../store/gameStore'
 import { Avatar } from './Avatar'
 import { ClickRipple, type Ripple } from './ClickRipple'
 
-const MOVE_SPEED = 5.2
+const MOVE_SPEED = 11
 const KEYS = new Set(['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'])
 
 interface PlayerControllerProps {
@@ -16,16 +20,26 @@ interface PlayerControllerProps {
 export function PlayerController({ onMove }: PlayerControllerProps) {
   const { camera, gl } = useThree()
   const keys = useRef<Record<string, boolean>>({})
-  const target = useRef(new THREE.Vector3(0, 0, 8))
-  const pos = useRef(new THREE.Vector3(0, 0, 8))
+  const target = useRef(new THREE.Vector3(-8, 0, 8))
+  const pos = useRef(new THREE.Vector3(-8, 0, 8))
   const rotY = useRef(0)
-  const camTarget = useRef(new THREE.Vector3(0, 4.5, 14))
-  const camLook = useRef(new THREE.Vector3(0, 1.2, 8))
+
+  // Orbit camera state
+  const yaw = useRef(0.35)
+  const pitch = useRef(0.48)
+  const dist = useRef(18)
+  const orbitSmooth = useRef({ yaw: 0.35, pitch: 0.48, dist: 18 })
+  const dragging = useRef(false)
+  const lastPtr = useRef({ x: 0, y: 0 })
+  const pointerMoved = useRef(false)
+
   const [ripples, setRipples] = useState<Ripple[]>([])
   const rippleId = useRef(0)
   const raycaster = useMemo(() => new THREE.Raycaster(), [])
   const floorPlane = useMemo(() => new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), [])
   const clickPoint = useMemo(() => new THREE.Vector3(), [])
+  const camPos = useMemo(() => new THREE.Vector3(), [])
+  const lookAt = useMemo(() => new THREE.Vector3(), [])
 
   const setNearSpotId = useGameStore((s) => s.setNearSpotId)
   const playerName = useGameStore((s) => s.playerName)
@@ -54,77 +68,141 @@ export function PlayerController({ onMove }: PlayerControllerProps) {
   }, [])
 
   useEffect(() => {
-    const onPointer = (event: PointerEvent) => {
+    const el = gl.domElement
+
+    const onDown = (event: PointerEvent) => {
       if (archiveSpotId) return
-      // Ignore UI clicks
+      const targetEl = event.target as HTMLElement
+      if (targetEl.closest('[data-ui-root]')) return
+      dragging.current = true
+      pointerMoved.current = false
+      lastPtr.current = { x: event.clientX, y: event.clientY }
+      el.setPointerCapture(event.pointerId)
+    }
+
+    const onMove = (event: PointerEvent) => {
+      if (!dragging.current) return
+      const dx = event.clientX - lastPtr.current.x
+      const dy = event.clientY - lastPtr.current.y
+      if (Math.hypot(dx, dy) > 3) pointerMoved.current = true
+      lastPtr.current = { x: event.clientX, y: event.clientY }
+      // Drag to orbit
+      yaw.current -= dx * 0.005
+      pitch.current = THREE.MathUtils.clamp(pitch.current + dy * 0.0035, 0.18, 1.15)
+    }
+
+    const onUp = (event: PointerEvent) => {
+      if (!dragging.current) return
+      dragging.current = false
+      try {
+        el.releasePointerCapture(event.pointerId)
+      } catch {
+        /* ignore */
+      }
+
+      // Treat as click-to-move only if it wasn't a drag
+      if (pointerMoved.current || archiveSpotId) return
       const targetEl = event.target as HTMLElement
       if (targetEl.closest('[data-ui-root]')) return
 
-      const rect = gl.domElement.getBoundingClientRect()
+      const rect = el.getBoundingClientRect()
       const ndc = new THREE.Vector2(
         ((event.clientX - rect.left) / rect.width) * 2 - 1,
         -((event.clientY - rect.top) / rect.height) * 2 + 1,
       )
       raycaster.setFromCamera(ndc, camera)
       if (raycaster.ray.intersectPlane(floorPlane, clickPoint)) {
-        const x = THREE.MathUtils.clamp(clickPoint.x, -23, 23)
-        const z = THREE.MathUtils.clamp(clickPoint.z, -16, 16)
-        target.current.set(x, 0, z)
+        const x = THREE.MathUtils.clamp(clickPoint.x, WORLD_BOUNDS.minX, WORLD_BOUNDS.maxX)
+        const z = THREE.MathUtils.clamp(clickPoint.z, WORLD_BOUNDS.minZ, WORLD_BOUNDS.maxZ)
+        // Avoid deep river trench — nudge onto bridge/banks if needed
+        let gx = x
+        if (Math.abs(gx) < 7 && Math.abs(z) > 4) {
+          gx = gx < 0 ? -9 : 9
+        }
+        target.current.set(gx, 0, z)
         const id = ++rippleId.current
-        setRipples((r) => [...r, { id, x, z, born: performance.now() }])
+        setRipples((r) => [...r, { id, x: gx, z, born: performance.now() }])
       }
     }
-    gl.domElement.addEventListener('pointerdown', onPointer)
-    return () => gl.domElement.removeEventListener('pointerdown', onPointer)
+
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault()
+      dist.current = THREE.MathUtils.clamp(dist.current + event.deltaY * 0.02, 8, 42)
+    }
+
+    el.addEventListener('pointerdown', onDown)
+    el.addEventListener('pointermove', onMove)
+    el.addEventListener('pointerup', onUp)
+    el.addEventListener('pointercancel', onUp)
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => {
+      el.removeEventListener('pointerdown', onDown)
+      el.removeEventListener('pointermove', onMove)
+      el.removeEventListener('pointerup', onUp)
+      el.removeEventListener('pointercancel', onUp)
+      el.removeEventListener('wheel', onWheel)
+    }
   }, [archiveSpotId, camera, floorPlane, gl, raycaster, clickPoint])
 
   useFrame((_, delta) => {
     if (archiveSpotId) return
 
+    // Camera-relative WASD
+    const forward = new THREE.Vector3(-Math.sin(yaw.current), 0, -Math.cos(yaw.current))
+    const right = new THREE.Vector3(Math.cos(yaw.current), 0, -Math.sin(yaw.current))
     const move = new THREE.Vector3()
-    if (keys.current.w || keys.current.arrowup) move.z -= 1
-    if (keys.current.s || keys.current.arrowdown) move.z += 1
-    if (keys.current.a || keys.current.arrowleft) move.x -= 1
-    if (keys.current.d || keys.current.arrowright) move.x += 1
+    if (keys.current.w || keys.current.arrowup) move.add(forward)
+    if (keys.current.s || keys.current.arrowdown) move.sub(forward)
+    if (keys.current.a || keys.current.arrowleft) move.sub(right)
+    if (keys.current.d || keys.current.arrowright) move.add(right)
 
     if (move.lengthSq() > 0) {
       move.normalize().multiplyScalar(MOVE_SPEED * delta)
       target.current.add(move)
-      target.current.x = THREE.MathUtils.clamp(target.current.x, -23, 23)
-      target.current.z = THREE.MathUtils.clamp(target.current.z, -16, 16)
+      target.current.x = THREE.MathUtils.clamp(target.current.x, WORLD_BOUNDS.minX, WORLD_BOUNDS.maxX)
+      target.current.z = THREE.MathUtils.clamp(target.current.z, WORLD_BOUNDS.minZ, WORLD_BOUNDS.maxZ)
+      if (Math.abs(target.current.x) < 7 && Math.abs(target.current.z) > 4) {
+        target.current.x = target.current.x < 0 ? -9 : 9
+      }
     }
 
-    // Inertia toward click/keyboard target
-    const damp = 1 - Math.exp(-delta * 3.2)
+    const damp = 1 - Math.exp(-delta * 3.4)
     pos.current.x = THREE.MathUtils.lerp(pos.current.x, target.current.x, damp)
     pos.current.z = THREE.MathUtils.lerp(pos.current.z, target.current.z, damp)
+    const groundY = Math.max(0, getTerrainHeight(pos.current.x, pos.current.z))
+    // Bridge deck height near center
+    const onBridge = Math.abs(pos.current.x) < 11 && Math.abs(pos.current.z) < 2.4
+    pos.current.y = onBridge ? 0.72 : groundY
 
     const dx = target.current.x - pos.current.x
     const dz = target.current.z - pos.current.z
-    if (Math.hypot(dx, dz) > 0.04) {
+    const distToTarget = Math.hypot(dx, dz)
+    if (distToTarget > 0.05) {
       const desired = Math.atan2(dx, dz)
-      rotY.current = THREE.MathUtils.lerp(rotY.current, desired, 1 - Math.exp(-delta * 6))
+      rotY.current = THREE.MathUtils.lerp(rotY.current, desired, 1 - Math.exp(-delta * 7))
     }
 
-    // Follow camera with heavy damping
-    camLook.current.x = THREE.MathUtils.lerp(camLook.current.x, pos.current.x, 1 - Math.exp(-delta * 2.2))
-    camLook.current.z = THREE.MathUtils.lerp(camLook.current.z, pos.current.z, 1 - Math.exp(-delta * 2.2))
-    camTarget.current.x = THREE.MathUtils.lerp(
-      camTarget.current.x,
-      pos.current.x,
-      1 - Math.exp(-delta * 1.8),
-    )
-    camTarget.current.z = THREE.MathUtils.lerp(
-      camTarget.current.z,
-      pos.current.z + 9.5,
-      1 - Math.exp(-delta * 1.8),
-    )
-    camera.position.x = THREE.MathUtils.lerp(camera.position.x, camTarget.current.x, 1 - Math.exp(-delta * 2))
-    camera.position.y = THREE.MathUtils.lerp(camera.position.y, 5.2, 1 - Math.exp(-delta * 2))
-    camera.position.z = THREE.MathUtils.lerp(camera.position.z, camTarget.current.z, 1 - Math.exp(-delta * 2))
-    camera.lookAt(camLook.current.x, 1.1, camLook.current.z)
+    // Smooth orbit camera
+    const od = 1 - Math.exp(-delta * 5)
+    orbitSmooth.current.yaw = THREE.MathUtils.lerp(orbitSmooth.current.yaw, yaw.current, od)
+    orbitSmooth.current.pitch = THREE.MathUtils.lerp(orbitSmooth.current.pitch, pitch.current, od)
+    orbitSmooth.current.dist = THREE.MathUtils.lerp(orbitSmooth.current.dist, dist.current, od)
 
-    // Proximity to literary spots
+    const oy = orbitSmooth.current.yaw
+    const op = orbitSmooth.current.pitch
+    const odist = orbitSmooth.current.dist
+    camPos.set(
+      pos.current.x + Math.sin(oy) * Math.cos(op) * odist,
+      pos.current.y + 1.2 + Math.sin(op) * odist,
+      pos.current.z + Math.cos(oy) * Math.cos(op) * odist,
+    )
+    lookAt.set(pos.current.x, pos.current.y + 1.35, pos.current.z)
+
+    camera.position.x = THREE.MathUtils.lerp(camera.position.x, camPos.x, 1 - Math.exp(-delta * 3.5))
+    camera.position.y = THREE.MathUtils.lerp(camera.position.y, camPos.y, 1 - Math.exp(-delta * 3.5))
+    camera.position.z = THREE.MathUtils.lerp(camera.position.z, camPos.z, 1 - Math.exp(-delta * 3.5))
+    camera.lookAt(lookAt)
+
     let nearest: string | null = null
     let best = Infinity
     for (const spot of literarySpots) {
@@ -135,7 +213,6 @@ export function PlayerController({ onMove }: PlayerControllerProps) {
       }
     }
     setNearSpotId(nearest)
-
     onMove?.({ x: pos.current.x, z: pos.current.z, rotY: rotY.current })
   })
 

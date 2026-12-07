@@ -1,25 +1,29 @@
 # EUROVERSE
 
-프랑스와 독일을 잇는 웹 기반 3D 문학 탐험 메타버스. 실사 랜드마크를 흰색 배경 투명화 전처리 후 골드 받침대 위 팝업북 스탠디로 세우고, 아카이브 감상으로 여권 스탬프와 아바타 의상을 해금합니다.
+프랑스와 독일을 잇는 웹 기반 3D 문학 탐험 메타버스.
+
+## 1단계 (현재) — 코어 3D 월드
+
+- 넓은 구릉 지형 + 라인강 + 국경 다리 + 돌길
+- 8개 문학 거점 팝업북 스탠디 (흰색 배경 자동 투명화)
+- InstancedMesh 숲·가로등·벤치·꽃밭
+- WASD / 클릭 이동, 드래그 카메라 회전, 휠 줌, lerp 관성
+- 싱글플레이 집중 (Socket.io · 아카이브 모달은 다음 단계)
 
 ## 스택
 
 - **Client:** React, TypeScript, Vite, Tailwind CSS, `@react-three/fiber`, `@react-three/drei`, `@react-three/postprocessing`
-- **Server:** Node.js, Express, `socket.io` (근접 채팅 · 아바타 위치/의상 동기화)
+- **Server (다음 단계용):** Node.js, Express, `socket.io`
 
 ## 로컬 실행
 
 ```bash
 npm install
 npm install --prefix client
-npm install --prefix server
-npm run dev
+npm run dev:client
 ```
 
 - 클라이언트: `http://127.0.0.1:4521`
-- 실시간 서버: `http://127.0.0.1:4522`
-
-서버가 없어도 클라이언트는 **로컬 모드**로 단독 탐험·채팅 기록이 가능합니다.
 
 ## 랜드마크 이미지
 
