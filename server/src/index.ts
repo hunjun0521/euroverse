@@ -15,7 +15,8 @@ interface PlayerState {
 }
 
 const PORT = Number(process.env.PORT ?? 4522)
-const PROXIMITY = 8
+/** Chat / whisper radius in world units (wide literary continent). */
+const PROXIMITY = 28
 
 const app = express()
 app.use(cors({ origin: true }))
@@ -45,7 +46,7 @@ io.on('connection', (socket) => {
   const player: PlayerState = {
     id: socket.id,
     name: '여행자',
-    x: 0,
+    x: -8,
     z: 8,
     rotY: 0,
     costume: null,

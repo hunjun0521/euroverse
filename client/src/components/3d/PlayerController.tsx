@@ -15,9 +15,10 @@ const KEYS = new Set(['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', '
 
 interface PlayerControllerProps {
   onMove?: (payload: { x: number; z: number; rotY: number }) => void
+  speech?: string | null
 }
 
-export function PlayerController({ onMove }: PlayerControllerProps) {
+export function PlayerController({ onMove, speech = null }: PlayerControllerProps) {
   const { camera, gl } = useThree()
   const keys = useRef<Record<string, boolean>>({})
   const target = useRef(new THREE.Vector3(-8, 0, 8))
@@ -227,6 +228,7 @@ export function PlayerController({ onMove }: PlayerControllerProps) {
         cloak={equippedCloak}
         accessory={equippedAccessory}
         hat={equippedHat}
+        speech={speech}
         isLocal
       />
       {ripples.map((r) => (

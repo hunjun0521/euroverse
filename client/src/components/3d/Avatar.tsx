@@ -14,6 +14,7 @@ export interface AvatarProps {
   isLocal?: boolean
   targetPosition?: THREE.Vector3
   targetRotationY?: number
+  speech?: string | null
 }
 
 export function Avatar({
@@ -26,6 +27,7 @@ export function Avatar({
   isLocal = false,
   targetPosition,
   targetRotationY,
+  speech = null,
 }: AvatarProps) {
   const group = useRef<THREE.Group>(null)
   const bob = useRef(0)
@@ -172,16 +174,32 @@ export function Avatar({
       )}
 
       <Html position={[0, 2.2, 0]} center distanceFactor={16} style={{ pointerEvents: 'none' }}>
-        <div
-          className="font-serif whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] tracking-wide"
-          style={{
-            background: 'rgba(255,255,255,0.72)',
-            border: '1px solid rgba(255,255,255,0.45)',
-            color: '#2c2418',
-            backdropFilter: 'blur(6px)',
-          }}
-        >
-          {name}
+        <div className="flex flex-col items-center gap-1">
+          {speech && (
+            <div
+              className="font-serif max-w-[160px] rounded-2xl px-3 py-1.5 text-center text-[11px] leading-snug"
+              style={{
+                background: 'rgba(255,255,255,0.88)',
+                border: '1px solid rgba(176,141,87,0.35)',
+                color: '#2c2418',
+                backdropFilter: 'blur(8px)',
+                boxShadow: '0 6px 18px rgba(44,36,24,0.12)',
+              }}
+            >
+              {speech}
+            </div>
+          )}
+          <div
+            className="font-serif whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] tracking-wide"
+            style={{
+              background: 'rgba(255,255,255,0.72)',
+              border: '1px solid rgba(255,255,255,0.45)',
+              color: '#2c2418',
+              backdropFilter: 'blur(6px)',
+            }}
+          >
+            {name}
+          </div>
         </div>
       </Html>
     </group>
