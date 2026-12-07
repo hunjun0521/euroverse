@@ -11,7 +11,7 @@ export function PassportPanel() {
   return (
     <div
       data-ui-root
-      className="glass-panel fixed top-20 right-4 z-40 max-h-[70vh] w-[min(92vw,360px)] overflow-y-auto rounded-2xl p-4"
+      className="fixed top-20 right-4 z-40 max-h-[70vh] w-[min(92vw,360px)] overflow-y-auto rounded-2xl border border-white/40 bg-white/65 p-4 shadow-lg backdrop-blur-md"
     >
       <div className="mb-3 flex items-center justify-between">
         <h2 className="font-serif text-xl text-[#2c2418]">문학 여권</h2>

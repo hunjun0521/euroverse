@@ -72,13 +72,31 @@ export const useGameStore = create<GameState>()(
       togglePassport: () => set({ passportOpen: !get().passportOpen, wardrobeOpen: false }),
       unlockSpotRewards: (spotId, costumeId) => {
         const { unlockedStamps, unlockedCostumes } = get()
+        const nextStamps = unlockedStamps.includes(spotId)
+          ? unlockedStamps
+          : [...unlockedStamps, spotId]
+        const nextCostumes = unlockedCostumes.includes(costumeId)
+          ? unlockedCostumes
+          : [...unlockedCostumes, costumeId]
+
+        const equipPatch: Partial<GameState> = {}
+        if (
+          costumeId.endsWith('_cloak') ||
+          costumeId.endsWith('_coat') ||
+          costumeId.endsWith('_cape') ||
+          costumeId.endsWith('_robe')
+        ) {
+          equipPatch.equippedCloak = costumeId
+        } else if (costumeId.endsWith('_hat') || costumeId.endsWith('_ears')) {
+          equipPatch.equippedHat = costumeId
+        } else {
+          equipPatch.equippedAccessory = costumeId
+        }
+
         set({
-          unlockedStamps: unlockedStamps.includes(spotId)
-            ? unlockedStamps
-            : [...unlockedStamps, spotId],
-          unlockedCostumes: unlockedCostumes.includes(costumeId)
-            ? unlockedCostumes
-            : [...unlockedCostumes, costumeId],
+          unlockedStamps: nextStamps,
+          unlockedCostumes: nextCostumes,
+          ...equipPatch,
         })
       },
       equipCostume: (id) => {

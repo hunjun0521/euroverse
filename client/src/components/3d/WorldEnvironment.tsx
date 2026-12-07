@@ -128,8 +128,13 @@ function StonePaths() {
       const dx = b[0] - a[0]
       const dz = b[2] - a[2]
       const len = Math.hypot(dx, dz)
+      const mx = (a[0] + b[0]) / 2
+      const mz = (a[2] + b[2]) / 2
+      const my = Math.max(0.08, getTerrainHeight(mx, mz) + 0.08)
+      // Keep path on bridge deck across the Rhine
+      const bridgeY = Math.abs(mx) < 11 ? 0.74 : my
       out.push({
-        mid: [(a[0] + b[0]) / 2, 0.06, (a[2] + b[2]) / 2],
+        mid: [mx, bridgeY, mz],
         len,
         rot: Math.atan2(dx, dz),
       })
@@ -141,8 +146,23 @@ function StonePaths() {
     <group>
       {segments.map((s, i) => (
         <mesh key={i} position={s.mid} rotation={[-Math.PI / 2, 0, -s.rot]} receiveShadow>
-          <planeGeometry args={[1.35, s.len]} />
+          <planeGeometry args={[1.45, s.len]} />
           <meshStandardMaterial color="#cfc0a6" roughness={0.95} />
+        </mesh>
+      ))}
+      {/* Stepping stones along the path */}
+      {PATH_NODES.map((n, i) => (
+        <mesh
+          key={`step-${i}`}
+          position={[
+            n[0],
+            Math.abs(n[0]) < 11 ? 0.76 : getTerrainHeight(n[0], n[2]) + 0.1,
+            n[2],
+          ]}
+          rotation={[-Math.PI / 2, 0, seeded(i * 4.2) * Math.PI]}
+        >
+          <circleGeometry args={[0.85, 6]} />
+          <meshStandardMaterial color="#b9aa90" roughness={0.92} />
         </mesh>
       ))}
     </group>

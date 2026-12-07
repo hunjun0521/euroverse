@@ -9,6 +9,7 @@ import { WorldEnvironment } from './WorldEnvironment'
 
 export function Scene() {
   const nearSpotId = useGameStore((s) => s.nearSpotId)
+  const openArchive = useGameStore((s) => s.openArchive)
 
   return (
     <Canvas
@@ -21,7 +22,12 @@ export function Scene() {
       <Suspense fallback={null}>
         <WorldEnvironment />
         {literarySpots.map((spot) => (
-          <LandmarkStandee key={spot.id} spot={spot} highlighted={nearSpotId === spot.id} />
+          <LandmarkStandee
+            key={spot.id}
+            spot={spot}
+            highlighted={nearSpotId === spot.id}
+            onSelect={(id) => openArchive(id)}
+          />
         ))}
         <PlayerController />
       </Suspense>

@@ -125,7 +125,7 @@ export function ArchiveModal() {
       onClick={closeArchive}
     >
       <article
-        className="glass-panel relative max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl"
+        className="relative max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-white/40 bg-white/65 shadow-xl backdrop-blur-md"
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -216,7 +216,7 @@ export function ArchiveModal() {
               }}
               className="mt-auto rounded-full border border-[#b08d57]/50 bg-[#b08d57]/15 px-4 py-2.5 font-serif text-sm text-[#2c2418] transition hover:bg-[#b08d57]/25"
             >
-              감상 완료 · 스탬프 & 의상 받기
+              감상 완료 및 보상 받기
             </button>
           </div>
         </div>
