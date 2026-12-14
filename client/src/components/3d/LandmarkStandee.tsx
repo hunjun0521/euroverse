@@ -68,7 +68,7 @@ export function LandmarkStandee({ spot, highlighted, onSelect }: LandmarkStandee
   const glow = useRef<THREE.Mesh>(null)
   const halo = useRef<THREE.PointLight>(null)
   const groundY = getTerrainHeight(spot.position[0], spot.position[2])
-  const height = 5.2
+  const height = 4.2
   const width = height * Math.max(0.55, aspect)
 
   const goldMat = useMemo(

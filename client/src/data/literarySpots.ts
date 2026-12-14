@@ -32,11 +32,17 @@ export interface LiterarySpot {
   stampLabel: string
 }
 
+/** Compact literary continent (~80 × 60). */
 export const WORLD_BOUNDS = {
-  minX: -110,
-  maxX: 110,
-  minZ: -75,
-  maxZ: 75,
+  minX: -40,
+  maxX: 40,
+  minZ: -30,
+  maxZ: 30,
+} as const
+
+export const MAP_SIZE = {
+  width: WORLD_BOUNDS.maxX - WORLD_BOUNDS.minX,
+  depth: WORLD_BOUNDS.maxZ - WORLD_BOUNDS.minZ,
 } as const
 
 export const COSTUME_CATALOG: Record<
@@ -102,7 +108,7 @@ export const COSTUME_CATALOG: Record<
 }
 
 /**
- * Wide literary continent (~radius 100).
+ * Compact literary continent (~80 × 60).
  * Negative X = France, X≈0 = Rhine + border bridge, Positive X = Germany.
  */
 export const literarySpots: LiterarySpot[] = [
@@ -124,8 +130,8 @@ export const literarySpots: LiterarySpot[] = [
     costumeId: 'notredame_cloak',
     costumeName: COSTUME_CATALOG.notredame_cloak.name,
     costumeColor: COSTUME_CATALOG.notredame_cloak.color,
-    position: [-88, 0, 28],
-    radius: 10,
+    position: [-32, 0, 12],
+    radius: 5.5,
     stampLabel: 'PARIS',
   },
   {
@@ -146,8 +152,8 @@ export const literarySpots: LiterarySpot[] = [
     costumeId: 'valjean_hat',
     costumeName: COSTUME_CATALOG.valjean_hat.name,
     costumeColor: COSTUME_CATALOG.valjean_hat.color,
-    position: [-72, 0, -42],
-    radius: 10,
+    position: [-28, 0, -18],
+    radius: 5.5,
     stampLabel: 'MONTREUIL',
   },
   {
@@ -168,8 +174,8 @@ export const literarySpots: LiterarySpot[] = [
     costumeId: 'montecristo_coat',
     costumeName: COSTUME_CATALOG.montecristo_coat.name,
     costumeColor: COSTUME_CATALOG.montecristo_coat.color,
-    position: [-58, 0, 58],
-    radius: 10,
+    position: [-22, 0, 22],
+    radius: 5.5,
     stampLabel: 'MARSEILLE',
   },
   {
@@ -190,8 +196,8 @@ export const literarySpots: LiterarySpot[] = [
     costumeId: 'alsace_scarf',
     costumeName: COSTUME_CATALOG.alsace_scarf.name,
     costumeColor: COSTUME_CATALOG.alsace_scarf.color,
-    position: [-28, 0, 6],
-    radius: 11,
+    position: [-10, 0, 2],
+    radius: 6,
     stampLabel: 'ALSACE',
   },
   {
@@ -212,8 +218,8 @@ export const literarySpots: LiterarySpot[] = [
     costumeId: 'lorelei_harp',
     costumeName: COSTUME_CATALOG.lorelei_harp.name,
     costumeColor: COSTUME_CATALOG.lorelei_harp.color,
-    position: [26, 0, -22],
-    radius: 10,
+    position: [10, 0, -10],
+    radius: 5.5,
     stampLabel: 'LORELEI',
   },
   {
@@ -234,8 +240,8 @@ export const literarySpots: LiterarySpot[] = [
     costumeId: 'abraxas_cape',
     costumeName: COSTUME_CATALOG.abraxas_cape.name,
     costumeColor: COSTUME_CATALOG.abraxas_cape.color,
-    position: [52, 0, 38],
-    radius: 10,
+    position: [20, 0, 16],
+    radius: 5.5,
     stampLabel: 'CALW',
   },
   {
@@ -256,8 +262,8 @@ export const literarySpots: LiterarySpot[] = [
     costumeId: 'faust_robe',
     costumeName: COSTUME_CATALOG.faust_robe.name,
     costumeColor: COSTUME_CATALOG.faust_robe.color,
-    position: [78, 0, -32],
-    radius: 10,
+    position: [30, 0, -14],
+    radius: 5.5,
     stampLabel: 'LEIPZIG',
   },
   {
@@ -278,24 +284,24 @@ export const literarySpots: LiterarySpot[] = [
     costumeId: 'bremen_ears',
     costumeName: COSTUME_CATALOG.bremen_ears.name,
     costumeColor: COSTUME_CATALOG.bremen_ears.color,
-    position: [98, 0, 44],
-    radius: 10,
+    position: [36, 0, 18],
+    radius: 5.5,
     stampLabel: 'BREMEN',
   },
 ]
 
 /** Ordered path nodes for the stone trail (Alsace ↔ Lorelei crosses the Rhine bridge). */
 export const PATH_NODES: [number, number, number][] = [
-  [-88, 0.04, 28],
-  [-72, 0.04, -42],
-  [-58, 0.04, 58],
-  [-28, 0.04, 6],
-  [-8, 0.04, 0],
-  [8, 0.04, 0],
-  [26, 0.04, -22],
-  [52, 0.04, 38],
-  [78, 0.04, -32],
-  [98, 0.04, 44],
+  [-32, 0.04, 12],
+  [-28, 0.04, -18],
+  [-22, 0.04, 22],
+  [-10, 0.04, 2],
+  [-4, 0.04, 0],
+  [4, 0.04, 0],
+  [10, 0.04, -10],
+  [20, 0.04, 16],
+  [30, 0.04, -14],
+  [36, 0.04, 18],
 ]
 
 export function getSpotById(id: string) {
@@ -304,11 +310,17 @@ export function getSpotById(id: string) {
 
 export function getTerrainHeight(x: number, z: number): number {
   const hills =
-    Math.sin(x * 0.035) * Math.cos(z * 0.028) * 1.8 +
-    Math.sin(x * 0.012 + 1.7) * 1.1 +
-    Math.cos(z * 0.018 - 0.4) * 0.9
-  // Flatten near Rhine corridor and around landmarks
-  const nearRiver = Math.max(0, 1 - Math.abs(x) / 14)
+    Math.sin(x * 0.055) * Math.cos(z * 0.045) * 1.35 +
+    Math.sin(x * 0.02 + 1.7) * 0.85 +
+    Math.cos(z * 0.03 - 0.4) * 0.7
+  const nearRiver = Math.max(0, 1 - Math.abs(x) / 8)
   const riverCut = nearRiver * nearRiver * hills
-  return Math.max(0, hills - riverCut) * 0.55
+  return Math.max(0, hills - riverCut) * 0.5
+}
+
+/** Convert world XZ into 0–1 map UV (top-left origin for UI). */
+export function worldToMapUV(x: number, z: number) {
+  const u = (x - WORLD_BOUNDS.minX) / MAP_SIZE.width
+  const v = (z - WORLD_BOUNDS.minZ) / MAP_SIZE.depth
+  return { u: Math.min(1, Math.max(0, u)), v: Math.min(1, Math.max(0, v)) }
 }

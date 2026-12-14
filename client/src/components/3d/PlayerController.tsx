@@ -10,7 +10,7 @@ import { useGameStore } from '../../store/gameStore'
 import { Avatar } from './Avatar'
 import { ClickRipple, type Ripple } from './ClickRipple'
 
-const MOVE_SPEED = 11
+const MOVE_SPEED = 9
 const KEYS = new Set(['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'])
 
 interface PlayerControllerProps {
@@ -21,15 +21,17 @@ interface PlayerControllerProps {
 export function PlayerController({ onMove, speech = null }: PlayerControllerProps) {
   const { camera, gl } = useThree()
   const keys = useRef<Record<string, boolean>>({})
-  const target = useRef(new THREE.Vector3(-8, 0, 8))
-  const pos = useRef(new THREE.Vector3(-8, 0, 8))
+  const target = useRef(new THREE.Vector3(-6, 0, 6))
+  const pos = useRef(new THREE.Vector3(-6, 0, 6))
   const rotY = useRef(0)
+  const lastTeleportId = useRef(0)
+  const poseTick = useRef(0)
 
   // Orbit camera state
   const yaw = useRef(0.35)
   const pitch = useRef(0.48)
-  const dist = useRef(18)
-  const orbitSmooth = useRef({ yaw: 0.35, pitch: 0.48, dist: 18 })
+  const dist = useRef(14)
+  const orbitSmooth = useRef({ yaw: 0.35, pitch: 0.48, dist: 14 })
   const dragging = useRef(false)
   const lastPtr = useRef({ x: 0, y: 0 })
   const pointerMoved = useRef(false)
@@ -43,6 +45,9 @@ export function PlayerController({ onMove, speech = null }: PlayerControllerProp
   const lookAt = useMemo(() => new THREE.Vector3(), [])
 
   const setNearSpotId = useGameStore((s) => s.setNearSpotId)
+  const setPlayerPose = useGameStore((s) => s.setPlayerPose)
+  const teleportRequest = useGameStore((s) => s.teleportRequest)
+  const clearTeleportRequest = useGameStore((s) => s.clearTeleportRequest)
   const playerName = useGameStore((s) => s.playerName)
   const equippedCloak = useGameStore((s) => s.equippedCloak)
   const equippedAccessory = useGameStore((s) => s.equippedAccessory)
@@ -115,10 +120,9 @@ export function PlayerController({ onMove, speech = null }: PlayerControllerProp
       if (raycaster.ray.intersectPlane(floorPlane, clickPoint)) {
         const x = THREE.MathUtils.clamp(clickPoint.x, WORLD_BOUNDS.minX, WORLD_BOUNDS.maxX)
         const z = THREE.MathUtils.clamp(clickPoint.z, WORLD_BOUNDS.minZ, WORLD_BOUNDS.maxZ)
-        // Avoid deep river trench — nudge onto bridge/banks if needed
         let gx = x
-        if (Math.abs(gx) < 7 && Math.abs(z) > 4) {
-          gx = gx < 0 ? -9 : 9
+        if (Math.abs(gx) < 4.5 && Math.abs(z) > 2.2) {
+          gx = gx < 0 ? -5.5 : 5.5
         }
         target.current.set(gx, 0, z)
         const id = ++rippleId.current
@@ -128,7 +132,7 @@ export function PlayerController({ onMove, speech = null }: PlayerControllerProp
 
     const onWheel = (event: WheelEvent) => {
       event.preventDefault()
-      dist.current = THREE.MathUtils.clamp(dist.current + event.deltaY * 0.02, 8, 42)
+      dist.current = THREE.MathUtils.clamp(dist.current + event.deltaY * 0.02, 7, 28)
     }
 
     el.addEventListener('pointerdown', onDown)
@@ -146,9 +150,17 @@ export function PlayerController({ onMove, speech = null }: PlayerControllerProp
   }, [archiveSpotId, camera, floorPlane, gl, raycaster, clickPoint])
 
   useFrame((_, delta) => {
+    if (teleportRequest && teleportRequest.id !== lastTeleportId.current) {
+      lastTeleportId.current = teleportRequest.id
+      const tx = THREE.MathUtils.clamp(teleportRequest.x, WORLD_BOUNDS.minX, WORLD_BOUNDS.maxX)
+      const tz = THREE.MathUtils.clamp(teleportRequest.z, WORLD_BOUNDS.minZ, WORLD_BOUNDS.maxZ)
+      target.current.set(tx, 0, tz)
+      pos.current.set(tx, 0, tz)
+      clearTeleportRequest()
+    }
+
     if (archiveSpotId) return
 
-    // Camera-relative WASD
     const forward = new THREE.Vector3(-Math.sin(yaw.current), 0, -Math.cos(yaw.current))
     const right = new THREE.Vector3(Math.cos(yaw.current), 0, -Math.sin(yaw.current))
     const move = new THREE.Vector3()
@@ -162,8 +174,8 @@ export function PlayerController({ onMove, speech = null }: PlayerControllerProp
       target.current.add(move)
       target.current.x = THREE.MathUtils.clamp(target.current.x, WORLD_BOUNDS.minX, WORLD_BOUNDS.maxX)
       target.current.z = THREE.MathUtils.clamp(target.current.z, WORLD_BOUNDS.minZ, WORLD_BOUNDS.maxZ)
-      if (Math.abs(target.current.x) < 7 && Math.abs(target.current.z) > 4) {
-        target.current.x = target.current.x < 0 ? -9 : 9
+      if (Math.abs(target.current.x) < 4.5 && Math.abs(target.current.z) > 2.2) {
+        target.current.x = target.current.x < 0 ? -5.5 : 5.5
       }
     }
 
@@ -171,8 +183,7 @@ export function PlayerController({ onMove, speech = null }: PlayerControllerProp
     pos.current.x = THREE.MathUtils.lerp(pos.current.x, target.current.x, damp)
     pos.current.z = THREE.MathUtils.lerp(pos.current.z, target.current.z, damp)
     const groundY = Math.max(0, getTerrainHeight(pos.current.x, pos.current.z))
-    // Bridge deck height near center
-    const onBridge = Math.abs(pos.current.x) < 11 && Math.abs(pos.current.z) < 2.4
+    const onBridge = Math.abs(pos.current.x) < 7 && Math.abs(pos.current.z) < 1.9
     pos.current.y = onBridge ? 0.72 : groundY
 
     const dx = target.current.x - pos.current.x
@@ -183,7 +194,6 @@ export function PlayerController({ onMove, speech = null }: PlayerControllerProp
       rotY.current = THREE.MathUtils.lerp(rotY.current, desired, 1 - Math.exp(-delta * 7))
     }
 
-    // Smooth orbit camera
     const od = 1 - Math.exp(-delta * 5)
     orbitSmooth.current.yaw = THREE.MathUtils.lerp(orbitSmooth.current.yaw, yaw.current, od)
     orbitSmooth.current.pitch = THREE.MathUtils.lerp(orbitSmooth.current.pitch, pitch.current, od)
@@ -214,6 +224,12 @@ export function PlayerController({ onMove, speech = null }: PlayerControllerProp
       }
     }
     setNearSpotId(nearest)
+
+    poseTick.current += delta
+    if (poseTick.current > 0.05) {
+      poseTick.current = 0
+      setPlayerPose({ x: pos.current.x, z: pos.current.z, rotY: rotY.current })
+    }
     onMove?.({ x: pos.current.x, z: pos.current.z, rotY: rotY.current })
   })
 

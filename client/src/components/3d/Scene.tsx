@@ -36,7 +36,7 @@ export function Scene({ onMove }: SceneProps) {
     <Canvas
       shadows
       dpr={[1, 1.6]}
-      camera={{ position: [6, 14, 24], fov: 42, near: 0.1, far: 320 }}
+      camera={{ position: [4, 10, 16], fov: 42, near: 0.1, far: 180 }}
       gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
       style={{ width: '100vw', height: '100vh', touchAction: 'none' }}
     >
@@ -52,7 +52,7 @@ export function Scene({ onMove }: SceneProps) {
         ))}
         <PlayerController onMove={onMove} speech={localSpeech} />
         {Object.values(remotePlayers).map((p) => {
-          const onBridge = Math.abs(p.x) < 11 && Math.abs(p.z) < 2.4
+          const onBridge = Math.abs(p.x) < 7 && Math.abs(p.z) < 1.9
           const y = onBridge ? 0.72 : Math.max(0, getTerrainHeight(p.x, p.z))
           const pos = new THREE.Vector3(p.x, y, p.z)
           return (

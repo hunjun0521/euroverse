@@ -21,6 +21,18 @@ export interface RemotePlayer {
   hat: CostumeId | null
 }
 
+export interface PlayerPose {
+  x: number
+  z: number
+  rotY: number
+}
+
+export interface TeleportRequest {
+  x: number
+  z: number
+  id: number
+}
+
 interface GameState {
   playerName: string
   unlockedStamps: string[]
@@ -32,6 +44,9 @@ interface GameState {
   archiveSpotId: string | null
   wardrobeOpen: boolean
   passportOpen: boolean
+  minimapExpanded: boolean
+  playerPose: PlayerPose
+  teleportRequest: TeleportRequest | null
   chatMessages: ChatMessage[]
   remotePlayers: Record<string, RemotePlayer>
   setPlayerName: (name: string) => void
@@ -40,6 +55,10 @@ interface GameState {
   closeArchive: () => void
   toggleWardrobe: () => void
   togglePassport: () => void
+  setMinimapExpanded: (open: boolean) => void
+  setPlayerPose: (pose: PlayerPose) => void
+  requestTeleport: (x: number, z: number) => void
+  clearTeleportRequest: () => void
   unlockSpotRewards: (spotId: string, costumeId: CostumeId) => void
   equipCostume: (id: CostumeId) => void
   unequipSlot: (slot: 'cloak' | 'accessory' | 'hat') => void
@@ -62,6 +81,9 @@ export const useGameStore = create<GameState>()(
       archiveSpotId: null,
       wardrobeOpen: false,
       passportOpen: false,
+      minimapExpanded: false,
+      playerPose: { x: -6, z: 6, rotY: 0 },
+      teleportRequest: null,
       chatMessages: [],
       remotePlayers: {},
       setPlayerName: (name) => set({ playerName: name.slice(0, 16) || '여행자' }),
@@ -70,6 +92,11 @@ export const useGameStore = create<GameState>()(
       closeArchive: () => set({ archiveSpotId: null }),
       toggleWardrobe: () => set({ wardrobeOpen: !get().wardrobeOpen, passportOpen: false }),
       togglePassport: () => set({ passportOpen: !get().passportOpen, wardrobeOpen: false }),
+      setMinimapExpanded: (open) => set({ minimapExpanded: open }),
+      setPlayerPose: (pose) => set({ playerPose: pose }),
+      requestTeleport: (x, z) =>
+        set({ teleportRequest: { x, z, id: Date.now() }, minimapExpanded: false }),
+      clearTeleportRequest: () => set({ teleportRequest: null }),
       unlockSpotRewards: (spotId, costumeId) => {
         const { unlockedStamps, unlockedCostumes } = get()
         const nextStamps = unlockedStamps.includes(spotId)

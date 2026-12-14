@@ -12,15 +12,14 @@ function seeded(i: number) {
 
 function TerrainHills() {
   const geo = useMemo(() => {
-    const g = new THREE.PlaneGeometry(240, 170, 96, 72)
+    const g = new THREE.PlaneGeometry(92, 68, 72, 54)
     g.rotateX(-Math.PI / 2)
     const pos = g.attributes.position
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i)
       const z = pos.getZ(i)
-      // Carve river trench
-      const river = Math.exp(-(x * x) / (2 * 9 * 9))
-      const y = getTerrainHeight(x, z) * (1 - river * 0.95) - river * 0.35
+      const river = Math.exp(-(x * x) / (2 * 5.5 * 5.5))
+      const y = getTerrainHeight(x, z) * (1 - river * 0.95) - river * 0.28
       pos.setY(i, y)
     }
     pos.needsUpdate = true
@@ -52,7 +51,7 @@ function RhineRiver() {
   return (
     <group>
       <mesh ref={meshRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.22, 0]} receiveShadow>
-        <planeGeometry args={[18, 160]} />
+        <planeGeometry args={[11, 62]} />
         <meshStandardMaterial
           ref={matRef}
           color="#8fb8c9"
@@ -64,10 +63,9 @@ function RhineRiver() {
           emissiveIntensity={0.1}
         />
       </mesh>
-      {/* Soft banks */}
-      {([-10.5, 10.5] as const).map((x) => (
+      {([-6.4, 6.4] as const).map((x) => (
         <mesh key={x} rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.02, 0]}>
-          <planeGeometry args={[3.2, 160]} />
+          <planeGeometry args={[2.2, 62]} />
           <meshStandardMaterial color="#d5c4a6" roughness={1} />
         </mesh>
       ))}
@@ -78,31 +76,27 @@ function RhineRiver() {
 function BorderBridge() {
   return (
     <group position={[0, 0.15, 0]}>
-      {/* Deck */}
       <mesh castShadow receiveShadow position={[0, 0.55, 0]}>
-        <boxGeometry args={[22, 0.28, 4.2]} />
+        <boxGeometry args={[14, 0.28, 3.4]} />
         <meshStandardMaterial color="#c4b49a" roughness={0.75} metalness={0.08} />
       </mesh>
-      {/* Stone path on bridge */}
       <mesh position={[0, 0.72, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[21, 2.4]} />
+        <planeGeometry args={[13.5, 2]} />
         <meshStandardMaterial color="#b5a48a" roughness={0.9} />
       </mesh>
-      {/* Piers */}
-      {([-7, 0, 7] as const).map((x) => (
+      {([-4.5, 0, 4.5] as const).map((x) => (
         <mesh key={`pier-${x}`} castShadow position={[x, -0.35, 0]}>
-          <boxGeometry args={[2.4, 1.6, 3]} />
+          <boxGeometry args={[1.8, 1.6, 2.6]} />
           <meshStandardMaterial color="#8f816c" roughness={0.88} />
         </mesh>
       ))}
-      {/* Railings */}
-      {([-1.85, 1.85] as const).map((z) => (
+      {([-1.5, 1.5] as const).map((z) => (
         <group key={z}>
           <mesh position={[0, 1.05, z]}>
-            <boxGeometry args={[21.5, 0.12, 0.12]} />
+            <boxGeometry args={[13.8, 0.12, 0.12]} />
             <meshStandardMaterial color="#b08d57" metalness={0.55} roughness={0.35} />
           </mesh>
-          {[-8, -4, 0, 4, 8].map((x) => (
+          {[-5, -2.5, 0, 2.5, 5].map((x) => (
             <mesh key={`${z}-${x}`} position={[x, 0.85, z]}>
               <cylinderGeometry args={[0.06, 0.07, 0.55, 8]} />
               <meshStandardMaterial color="#b08d57" metalness={0.5} roughness={0.4} />
@@ -110,9 +104,8 @@ function BorderBridge() {
           ))}
         </group>
       ))}
-      {/* Arch suggestion under bridge */}
       <mesh position={[0, -0.05, 0]} rotation={[0, 0, Math.PI / 2]}>
-        <torusGeometry args={[3.2, 0.35, 10, 24, Math.PI]} />
+        <torusGeometry args={[2.4, 0.28, 10, 24, Math.PI]} />
         <meshStandardMaterial color="#a89880" roughness={0.8} />
       </mesh>
     </group>
@@ -132,7 +125,7 @@ function StonePaths() {
       const mz = (a[2] + b[2]) / 2
       const my = Math.max(0.08, getTerrainHeight(mx, mz) + 0.08)
       // Keep path on bridge deck across the Rhine
-      const bridgeY = Math.abs(mx) < 11 ? 0.74 : my
+      const bridgeY = Math.abs(mx) < 7 ? 0.74 : my
       out.push({
         mid: [mx, bridgeY, mz],
         len,
@@ -156,7 +149,7 @@ function StonePaths() {
           key={`step-${i}`}
           position={[
             n[0],
-            Math.abs(n[0]) < 11 ? 0.76 : getTerrainHeight(n[0], n[2]) + 0.1,
+            Math.abs(n[0]) < 7 ? 0.76 : getTerrainHeight(n[0], n[2]) + 0.1,
             n[2],
           ]}
           rotation={[-Math.PI / 2, 0, seeded(i * 4.2) * Math.PI]}
@@ -172,7 +165,7 @@ function StonePaths() {
 function InstancedTrees() {
   const trunkRef = useRef<THREE.InstancedMesh>(null)
   const canopyRef = useRef<THREE.InstancedMesh>(null)
-  const count = 180
+  const count = 160
 
   useLayoutEffect(() => {
     if (!trunkRef.current || !canopyRef.current) return
@@ -181,17 +174,15 @@ function InstancedTrees() {
     const canopyColors = ['#c47a4a', '#b86b3c', '#d4925c', '#8f5a3a', '#c9a05a', '#6f8f4e']
 
     let placed = 0
-    for (let i = 0; placed < count && i < count * 4; i++) {
+    for (let i = 0; placed < count && i < count * 5; i++) {
       const side = seeded(i * 3.1) > 0.42 ? 1 : -1
-      const x = side * (14 + seeded(i * 7.3) * 92)
-      const z = (seeded(i * 11.9) - 0.5) * 140
-      // Keep clear of river and bridge plaza
-      if (Math.abs(x) < 12) continue
-      // Soft avoid exact landmark centers
+      const x = side * (8 + seeded(i * 7.3) * 30)
+      const z = (seeded(i * 11.9) - 0.5) * 56
+      if (Math.abs(x) < 7) continue
       let tooClose = false
       for (const spot of literarySpots) {
         const d = Math.hypot(x - spot.position[0], z - spot.position[2])
-        if (d < 7) {
+        if (d < 4.5) {
           tooClose = true
           break
         }
@@ -199,7 +190,7 @@ function InstancedTrees() {
       if (tooClose) continue
 
       const y = getTerrainHeight(x, z)
-      const s = 0.75 + seeded(i * 5.5) * 0.7
+      const s = 0.65 + seeded(i * 5.5) * 0.55
       dummy.position.set(x, y, z)
       dummy.rotation.set(0, seeded(i) * Math.PI * 2, 0)
       dummy.scale.set(s, s, s)
@@ -252,7 +243,7 @@ function VillageProps() {
       literarySpots.forEach((spot, si) => {
         for (let k = 0; k < 4; k++) {
           const ang = (Math.PI / 2) * k + seeded(si * 10 + k) * 0.2
-          const r = 5.5 + seeded(si + k) * 1.5
+          const r = 3.4 + seeded(si + k) * 0.9
           const x = spot.position[0] + Math.cos(ang) * r
           const z = spot.position[2] + Math.sin(ang) * r
           dummy.position.set(x, getTerrainHeight(x, z), z)
@@ -271,7 +262,7 @@ function VillageProps() {
       literarySpots.forEach((spot, si) => {
         for (let k = 0; k < 2; k++) {
           const ang = Math.PI * k + 0.6 + seeded(si * 3 + k)
-          const r = 4.2
+          const r = 2.6
           const x = spot.position[0] + Math.cos(ang) * r
           const z = spot.position[2] + Math.sin(ang) * r
           dummy.position.set(x, getTerrainHeight(x, z) + 0.2, z)
@@ -292,12 +283,12 @@ function VillageProps() {
       literarySpots.forEach((spot, si) => {
         for (let k = 0; k < 10; k++) {
           const ang = seeded(si * 20 + k) * Math.PI * 2
-          const r = 3 + seeded(si * 40 + k) * 5
+          const r = 1.8 + seeded(si * 40 + k) * 2.8
           const x = spot.position[0] + Math.cos(ang) * r
           const z = spot.position[2] + Math.sin(ang) * r
           dummy.position.set(x, getTerrainHeight(x, z) + 0.08, z)
           dummy.rotation.set(0, ang, 0)
-          const s = 0.6 + seeded(k + si) * 0.7
+          const s = 0.55 + seeded(k + si) * 0.55
           dummy.scale.set(s, s, s)
           dummy.updateMatrix()
           flowerRef.current!.setMatrixAt(i, dummy.matrix)
@@ -339,7 +330,7 @@ function LampCaps() {
       {literarySpots.flatMap((spot, si) =>
         [0, 1, 2, 3].map((k) => {
           const ang = (Math.PI / 2) * k + seeded(si * 10 + k) * 0.2
-          const r = 5.5 + seeded(si + k) * 1.5
+          const r = 3.4 + seeded(si + k) * 0.9
           const x = spot.position[0] + Math.cos(ang) * r
           const z = spot.position[2] + Math.sin(ang) * r
           const y = getTerrainHeight(x, z) + 1.35
@@ -363,12 +354,12 @@ function LampCaps() {
 function RegionLabels() {
   return (
     <group>
-      <mesh position={[-55, 0.08, -68]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[28, 1.2]} />
+      <mesh position={[-22, 0.08, -26]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[16, 0.9]} />
         <meshBasicMaterial color="#b08d57" transparent opacity={0.22} />
       </mesh>
-      <mesh position={[55, 0.08, -68]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[28, 1.2]} />
+      <mesh position={[22, 0.08, -26]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[16, 0.9]} />
         <meshBasicMaterial color="#b08d57" transparent opacity={0.22} />
       </mesh>
     </group>
@@ -379,21 +370,21 @@ export function WorldEnvironment() {
   return (
     <>
       <color attach="background" args={['#f4efe6']} />
-      <fogExp2 attach="fog" args={['#f4efe6', 0.011]} />
+      <fogExp2 attach="fog" args={['#f4efe6', 0.018]} />
 
       <ambientLight intensity={0.5} color="#fff6e8" />
       <directionalLight
-        position={[28, 42, 18]}
+        position={[18, 28, 12]}
         intensity={1.25}
         color="#ffe2b8"
         castShadow
         shadow-mapSize-width={2048}
         shadow-mapSize-height={2048}
-        shadow-camera-far={220}
-        shadow-camera-left={-120}
-        shadow-camera-right={120}
-        shadow-camera-top={90}
-        shadow-camera-bottom={-90}
+        shadow-camera-far={120}
+        shadow-camera-left={-55}
+        shadow-camera-right={55}
+        shadow-camera-top={45}
+        shadow-camera-bottom={-45}
       />
       <hemisphereLight args={['#fff0d8', '#c9b89a', 0.4]} />
 
@@ -411,29 +402,29 @@ export function WorldEnvironment() {
       <ContactShadows
         position={[0, 0.01, 0]}
         opacity={0.28}
-        scale={220}
-        blur={2.6}
-        far={18}
+        scale={110}
+        blur={2.4}
+        far={14}
         color="#6b5a3e"
       />
 
       <Sparkles
-        count={160}
-        scale={[200, 18, 140]}
-        size={3.5}
+        count={120}
+        scale={[88, 12, 64]}
+        size={3}
         speed={0.22}
         opacity={0.5}
         color="#e8c87a"
-        position={[0, 5, 0]}
+        position={[0, 4, 0]}
       />
       <Sparkles
-        count={80}
-        scale={[140, 10, 100]}
-        size={1.6}
+        count={60}
+        scale={[70, 8, 50]}
+        size={1.5}
         speed={0.14}
         opacity={0.32}
         color="#fff4d6"
-        position={[0, 3, 0]}
+        position={[0, 2.5, 0]}
       />
 
       <EffectComposer multisampling={4}>

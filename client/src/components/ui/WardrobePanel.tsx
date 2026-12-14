@@ -18,7 +18,7 @@ export function WardrobePanel() {
   return (
     <div
       data-ui-root
-      className="fixed top-20 right-4 z-40 max-h-[70vh] w-[min(92vw,360px)] overflow-y-auto rounded-2xl border border-white/40 bg-white/65 p-4 shadow-lg backdrop-blur-md"
+      className="fixed top-24 right-4 z-40 max-h-[70vh] w-[min(92vw,360px)] overflow-y-auto rounded-2xl border border-white/40 bg-white/65 p-4 shadow-lg backdrop-blur-md md:right-44"
     >
       <div className="mb-3 flex items-center justify-between">
         <h2 className="font-serif text-xl text-[#2c2418]">아바타 옷장</h2>
