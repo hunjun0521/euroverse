@@ -189,8 +189,19 @@ export function LandmarkStandee({ spot, highlighted, onSelect }: LandmarkStandee
         )}
 
         <Text
-          position={[0, 0.4 + height + 0.5, 0]}
-          fontSize={0.34}
+          position={[0, 0.4 + height + 0.72, 0]}
+          fontSize={0.42}
+          color="#b08d57"
+          anchorX="center"
+          anchorY="middle"
+          outlineWidth={0.014}
+          outlineColor="#f4efe6"
+        >
+          {String(spot.regionNumber)}
+        </Text>
+        <Text
+          position={[0, 0.4 + height + 0.38, 0]}
+          fontSize={0.3}
           color="#2c2418"
           anchorX="center"
           anchorY="middle"
@@ -200,8 +211,8 @@ export function LandmarkStandee({ spot, highlighted, onSelect }: LandmarkStandee
           {spot.name}
         </Text>
         <Text
-          position={[0, 0.4 + height + 0.16, 0]}
-          fontSize={0.17}
+          position={[0, 0.4 + height + 0.1, 0]}
+          fontSize={0.15}
           color="#7a6848"
           anchorX="center"
           anchorY="middle"

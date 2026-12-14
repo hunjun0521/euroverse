@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   getSpotById,
   literarySpots,
-  PATH_NODES,
   WORLD_BOUNDS,
   worldToMapUV,
   type LiterarySpot,
@@ -29,15 +28,6 @@ function MapCanvas({
   const playerUV = worldToMapUV(pose.x, pose.z)
   const playerStyle = toPct(playerUV.u, playerUV.v)
 
-  const pathD = useMemo(() => {
-    return PATH_NODES.map((n, i) => {
-      const { u, v } = worldToMapUV(n[0], n[2])
-      const x = u * 100
-      const y = v * 100
-      return `${i === 0 ? 'M' : 'L'} ${x} ${y}`
-    }).join(' ')
-  }, [])
-
   return (
     <div
       className={`relative overflow-hidden rounded-xl ${className ?? ''}`}
@@ -46,19 +36,9 @@ function MapCanvas({
           'linear-gradient(135deg, rgba(232,220,200,0.95) 0%, rgba(244,239,230,0.98) 48%, rgba(214,228,232,0.9) 52%, rgba(226,213,192,0.96) 100%)',
       }}
     >
-      {/* France / Germany tint */}
       <div className="pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-[#e8dcc8]/45" />
       <div className="pointer-events-none absolute inset-y-0 right-0 w-1/2 bg-[#ddd0ba]/35" />
-      {/* Rhine */}
       <div className="pointer-events-none absolute inset-y-2 left-1/2 w-[7%] -translate-x-1/2 rounded-full bg-[#8fb8c9]/55" />
-
-      <svg
-        className="pointer-events-none absolute inset-0 h-full w-full"
-        viewBox="0 0 100 100"
-        preserveAspectRatio="none"
-      >
-        <path d={pathD} fill="none" stroke="rgba(176,141,87,0.55)" strokeWidth="1.1" />
-      </svg>
 
       <span className="pointer-events-none absolute top-2 left-2 font-serif text-[9px] tracking-[0.2em] text-[#b08d57] uppercase">
         France
@@ -83,24 +63,23 @@ function MapCanvas({
             }}
             className="absolute z-10 -translate-x-1/2 -translate-y-1/2"
             style={{ left: style.left, top: style.top }}
-            title={spot.name}
+            title={`${spot.regionNumber}. ${spot.name}`}
           >
             <span
-              className={`flex items-center justify-center rounded-full border text-[9px] font-serif transition ${
-                interactive ? 'h-5 w-5 hover:scale-110' : 'h-2.5 w-2.5'
+              className={`flex items-center justify-center rounded-full border font-serif font-semibold transition ${
+                interactive ? 'h-6 w-6 text-[11px] hover:scale-110' : 'h-4 w-4 text-[9px]'
               } ${
                 unlocked
                   ? 'border-[#c9a45c] bg-[#e8c36a] text-[#5a4418]'
-                  : 'border-white/70 bg-[#9a8b74]/80 text-white'
+                  : 'border-white/70 bg-[#6b5a3e]/85 text-white'
               } ${selected ? 'ring-2 ring-[#b08d57] ring-offset-1' : ''}`}
             >
-              {interactive ? (unlocked ? '✓' : '•') : null}
+              {spot.regionNumber}
             </span>
           </button>
         )
       })}
 
-      {/* Player pulse + facing */}
       <div
         className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-1/2"
         style={{ left: playerStyle.left, top: playerStyle.top }}
@@ -131,7 +110,7 @@ export function InteractiveMinimap() {
 
   const near = nearSpotId ? getSpotById(nearSpotId) : undefined
   const locationLabel = near
-    ? `현재 위치: ${near.name} 인근`
+    ? `현재 위치: ${near.regionNumber}. ${near.name} 인근`
     : '현재 위치: 문학 대륙 탐험 중'
 
   useEffect(() => {
@@ -148,7 +127,6 @@ export function InteractiveMinimap() {
 
   return (
     <>
-      {/* Collapsed widget — top right */}
       <div data-ui-root className="pointer-events-auto absolute top-20 right-4 z-40 md:top-4">
         <button
           type="button"
@@ -164,7 +142,6 @@ export function InteractiveMinimap() {
         </button>
       </div>
 
-      {/* Expanded overlay */}
       {expanded && (
         <div
           data-ui-root
@@ -202,7 +179,7 @@ export function InteractiveMinimap() {
                   onSelect={setSelected}
                 />
                 <p className="mt-2 font-serif text-xs text-[#6b5a3e]">
-                  거점 핀을 눌러 요약 카드를 열고 빠르게 이동할 수 있습니다. 스탬프 획득 거점은 금색 ✓ 입니다.
+                  구역 번호 ①–⑧은 지역 순서입니다. 거점끼리 선으로 잇지 않으며, 금색 번호는 스탬프 획득 거점입니다.
                 </p>
               </div>
 
@@ -210,9 +187,12 @@ export function InteractiveMinimap() {
                 {selected ? (
                   <div className="flex h-full flex-col">
                     <p className="font-serif text-xs tracking-wide text-[#b08d57] uppercase">
+                      구역 {selected.regionNumber} ·{' '}
                       {selected.country === 'france' ? 'France' : 'Germany'} · {selected.stampLabel}
                     </p>
-                    <h3 className="mt-1 font-serif text-xl text-[#2c2418]">{selected.name}</h3>
+                    <h3 className="mt-1 font-serif text-xl text-[#2c2418]">
+                      {selected.regionNumber}. {selected.name}
+                    </h3>
                     <p className="mt-0.5 font-serif text-sm italic text-[#6b5a3e]">
                       {selected.workTitle} · {selected.author}
                     </p>
@@ -236,23 +216,25 @@ export function InteractiveMinimap() {
                   </div>
                 ) : (
                   <div className="flex h-full flex-col justify-center font-serif text-sm text-[#6b5a3e]">
-                    <p className="text-[#2c2418]">거점 핀을 선택하세요</p>
+                    <p className="text-[#2c2418]">구역 번호를 선택하세요</p>
                     <p className="mt-2 leading-relaxed">
-                      펼친 지도에서 파리부터 브레멘까지 8개 문학 거점과 실시간 아바타 위치를 확인할 수 있습니다.
+                      지도에는 8개 문학 거점이 구역 번호로만 표시됩니다. 거점 사이를 잇는 선은 없습니다.
                     </p>
                     <ul className="mt-4 space-y-1.5 text-xs">
-                      {literarySpots.map((s) => (
-                        <li key={s.id} className="flex items-center justify-between">
-                          <button
-                            type="button"
-                            className="text-left text-[#2c2418] hover:text-[#b08d57]"
-                            onClick={() => setSelected(s)}
-                          >
-                            {s.name}
-                          </button>
-                          <span>{unlockedStamps.includes(s.id) ? '✓' : '·'}</span>
-                        </li>
-                      ))}
+                      {[...literarySpots]
+                        .sort((a, b) => a.regionNumber - b.regionNumber)
+                        .map((s) => (
+                          <li key={s.id} className="flex items-center justify-between">
+                            <button
+                              type="button"
+                              className="text-left text-[#2c2418] hover:text-[#b08d57]"
+                              onClick={() => setSelected(s)}
+                            >
+                              {s.regionNumber}. {s.name}
+                            </button>
+                            <span>{unlockedStamps.includes(s.id) ? '✓' : '·'}</span>
+                          </li>
+                        ))}
                     </ul>
                   </div>
                 )}

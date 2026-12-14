@@ -30,6 +30,8 @@ export interface LiterarySpot {
   position: [number, number, number]
   radius: number
   stampLabel: string
+  /** Area order number on the literary map (1–8, west→east by region). */
+  regionNumber: number
 }
 
 /** Compact literary continent (~80 × 60). */
@@ -133,6 +135,7 @@ export const literarySpots: LiterarySpot[] = [
     position: [-32, 0, 12],
     radius: 5.5,
     stampLabel: 'PARIS',
+    regionNumber: 1,
   },
   {
     id: 'montreuil',
@@ -155,6 +158,7 @@ export const literarySpots: LiterarySpot[] = [
     position: [-28, 0, -18],
     radius: 5.5,
     stampLabel: 'MONTREUIL',
+    regionNumber: 2,
   },
   {
     id: 'marseille',
@@ -177,6 +181,7 @@ export const literarySpots: LiterarySpot[] = [
     position: [-22, 0, 22],
     radius: 5.5,
     stampLabel: 'MARSEILLE',
+    regionNumber: 3,
   },
   {
     id: 'alsace',
@@ -199,6 +204,7 @@ export const literarySpots: LiterarySpot[] = [
     position: [-10, 0, 2],
     radius: 6,
     stampLabel: 'ALSACE',
+    regionNumber: 4,
   },
   {
     id: 'lorelei',
@@ -221,6 +227,7 @@ export const literarySpots: LiterarySpot[] = [
     position: [10, 0, -10],
     radius: 5.5,
     stampLabel: 'LORELEI',
+    regionNumber: 5,
   },
   {
     id: 'calw',
@@ -243,6 +250,7 @@ export const literarySpots: LiterarySpot[] = [
     position: [20, 0, 16],
     radius: 5.5,
     stampLabel: 'CALW',
+    regionNumber: 6,
   },
   {
     id: 'leipzig',
@@ -265,6 +273,7 @@ export const literarySpots: LiterarySpot[] = [
     position: [30, 0, -14],
     radius: 5.5,
     stampLabel: 'LEIPZIG',
+    regionNumber: 7,
   },
   {
     id: 'bremen',
@@ -287,21 +296,8 @@ export const literarySpots: LiterarySpot[] = [
     position: [36, 0, 18],
     radius: 5.5,
     stampLabel: 'BREMEN',
+    regionNumber: 8,
   },
-]
-
-/** Ordered path nodes for the stone trail (Alsace ↔ Lorelei crosses the Rhine bridge). */
-export const PATH_NODES: [number, number, number][] = [
-  [-32, 0.04, 12],
-  [-28, 0.04, -18],
-  [-22, 0.04, 22],
-  [-10, 0.04, 2],
-  [-4, 0.04, 0],
-  [4, 0.04, 0],
-  [10, 0.04, -10],
-  [20, 0.04, 16],
-  [30, 0.04, -14],
-  [36, 0.04, 18],
 ]
 
 export function getSpotById(id: string) {

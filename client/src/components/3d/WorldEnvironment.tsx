@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { getTerrainHeight, literarySpots, PATH_NODES } from '../../data/literarySpots'
+import { getTerrainHeight, literarySpots } from '../../data/literarySpots'
 
 function seeded(i: number) {
   const x = Math.sin(i * 127.1 + 311.7) * 43758.5453
@@ -108,56 +108,6 @@ function BorderBridge() {
         <torusGeometry args={[2.4, 0.28, 10, 24, Math.PI]} />
         <meshStandardMaterial color="#a89880" roughness={0.8} />
       </mesh>
-    </group>
-  )
-}
-
-function StonePaths() {
-  const segments = useMemo(() => {
-    const out: { mid: [number, number, number]; len: number; rot: number }[] = []
-    for (let i = 0; i < PATH_NODES.length - 1; i++) {
-      const a = PATH_NODES[i]
-      const b = PATH_NODES[i + 1]
-      const dx = b[0] - a[0]
-      const dz = b[2] - a[2]
-      const len = Math.hypot(dx, dz)
-      const mx = (a[0] + b[0]) / 2
-      const mz = (a[2] + b[2]) / 2
-      const my = Math.max(0.08, getTerrainHeight(mx, mz) + 0.08)
-      // Keep path on bridge deck across the Rhine
-      const bridgeY = Math.abs(mx) < 7 ? 0.74 : my
-      out.push({
-        mid: [mx, bridgeY, mz],
-        len,
-        rot: Math.atan2(dx, dz),
-      })
-    }
-    return out
-  }, [])
-
-  return (
-    <group>
-      {segments.map((s, i) => (
-        <mesh key={i} position={s.mid} rotation={[-Math.PI / 2, 0, -s.rot]} receiveShadow>
-          <planeGeometry args={[1.45, s.len]} />
-          <meshStandardMaterial color="#cfc0a6" roughness={0.95} />
-        </mesh>
-      ))}
-      {/* Stepping stones along the path */}
-      {PATH_NODES.map((n, i) => (
-        <mesh
-          key={`step-${i}`}
-          position={[
-            n[0],
-            Math.abs(n[0]) < 7 ? 0.76 : getTerrainHeight(n[0], n[2]) + 0.1,
-            n[2],
-          ]}
-          rotation={[-Math.PI / 2, 0, seeded(i * 4.2) * Math.PI]}
-        >
-          <circleGeometry args={[0.85, 6]} />
-          <meshStandardMaterial color="#b9aa90" roughness={0.92} />
-        </mesh>
-      ))}
     </group>
   )
 }
@@ -393,7 +343,6 @@ export function WorldEnvironment() {
       <TerrainHills />
       <RhineRiver />
       <BorderBridge />
-      <StonePaths />
       <InstancedTrees />
       <VillageProps />
       <LampCaps />
