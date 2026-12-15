@@ -1,12 +1,21 @@
 import { useState, type FormEvent } from 'react'
 import { useGameStore } from '../../store/gameStore'
 
+type ConnectionMode = 'socket' | 'webrtc' | 'local'
+
 interface ChatPanelProps {
   onSend: (text: string) => void
   connected: boolean
+  onlineCount?: number
+  connectionMode?: ConnectionMode
 }
 
-export function ChatPanel({ onSend, connected }: ChatPanelProps) {
+export function ChatPanel({
+  onSend,
+  connected,
+  onlineCount = 1,
+  connectionMode = 'local',
+}: ChatPanelProps) {
   const messages = useGameStore((s) => s.chatMessages)
   const nearSpotId = useGameStore((s) => s.nearSpotId)
   const [text, setText] = useState('')
@@ -19,6 +28,13 @@ export function ChatPanel({ onSend, connected }: ChatPanelProps) {
     setText('')
   }
 
+  const status =
+    connectionMode === 'local' || !connected
+      ? '로컬 모드'
+      : connectionMode === 'webrtc'
+        ? `P2P · ${onlineCount}명`
+        : `서버 · ${onlineCount}명`
+
   return (
     <div
       data-ui-root
@@ -27,7 +43,7 @@ export function ChatPanel({ onSend, connected }: ChatPanelProps) {
       <div className="mb-2 flex items-center justify-between">
         <p className="font-serif text-sm text-[#2c2418]">근접 채팅</p>
         <span className="font-serif text-[11px] text-[#6b5a3e]">
-          {connected ? '연결됨 · 반경 동기화' : '로컬 모드'}
+          {status}
           {nearSpotId ? ` · ${nearSpotId}` : ''}
         </span>
       </div>

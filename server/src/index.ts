@@ -47,7 +47,7 @@ io.on('connection', (socket) => {
     id: socket.id,
     name: '여행자',
     x: -6,
-    z: 6
+    z: 6,
     rotY: 0,
     costume: null,
     accessory: null,
@@ -64,9 +64,13 @@ io.on('connection', (socket) => {
       costume: payload.costume ?? null,
       accessory: payload.accessory ?? null,
       hat: payload.hat ?? null,
+      x: Number.isFinite(Number(payload.x)) ? Number(payload.x) : player.x,
+      z: Number.isFinite(Number(payload.z)) ? Number(payload.z) : player.z,
+      rotY: Number.isFinite(Number(payload.rotY)) ? Number(payload.rotY) : player.rotY,
     })
     players.set(socket.id, player)
-    io.emit('player:update', player)
+    socket.emit('players:sync', Object.fromEntries(players))
+    socket.broadcast.emit('player:update', player)
   })
 
   socket.on('profile', (payload: Partial<PlayerState>) => {

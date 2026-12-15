@@ -5,7 +5,7 @@ import { HUD } from './components/ui/HUD'
 import { useRealtime } from './hooks/useRealtime'
 
 export default function App() {
-  const { connected, sendMove, sendChat } = useRealtime()
+  const { connected, sendMove, sendChat, mode, onlineCount } = useRealtime()
   const lastSent = useRef(0)
 
   return (
@@ -19,8 +19,13 @@ export default function App() {
           }
         }}
       />
-      <HUD />
-      <ChatPanel onSend={sendChat} connected={connected} />
+      <HUD onlineCount={onlineCount} connectionMode={mode} />
+      <ChatPanel
+        onSend={sendChat}
+        connected={connected}
+        onlineCount={onlineCount}
+        connectionMode={mode}
+      />
     </div>
   )
 }

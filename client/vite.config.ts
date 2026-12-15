@@ -4,6 +4,9 @@ import { defineConfig } from 'vite'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  optimizeDeps: {
+    include: ['yjs', 'y-webrtc', 'lib0'],
+  },
   server: {
     host: '0.0.0.0',
     port: 4521,

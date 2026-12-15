@@ -5,7 +5,14 @@ import { InteractiveMinimap } from './InteractiveMinimap'
 import { PassportPanel } from './PassportPanel'
 import { WardrobePanel } from './WardrobePanel'
 
-export function HUD() {
+type ConnectionMode = 'socket' | 'webrtc' | 'local'
+
+interface HUDProps {
+  onlineCount?: number
+  connectionMode?: ConnectionMode
+}
+
+export function HUD({ onlineCount = 1, connectionMode = 'local' }: HUDProps) {
   const nearSpotId = useGameStore((s) => s.nearSpotId)
   const openArchive = useGameStore((s) => s.openArchive)
   const togglePassport = useGameStore((s) => s.togglePassport)
@@ -14,6 +21,12 @@ export function HUD() {
   const setPlayerName = useGameStore((s) => s.setPlayerName)
   const unlockedStamps = useGameStore((s) => s.unlockedStamps)
   const near = nearSpotId ? getSpotById(nearSpotId) : undefined
+  const onlineLabel =
+    connectionMode === 'local'
+      ? '단독'
+      : onlineCount <= 1
+        ? '온라인 1'
+        : `온라인 ${onlineCount}`
 
   return (
     <div data-ui-root className="pointer-events-none fixed inset-0 z-20">
@@ -27,6 +40,20 @@ export function HUD() {
           </h1>
           <p className="mt-1 max-w-sm font-serif text-sm text-[#6b5a3e]">
             콤팩트한 문학 대륙 — 미니맵으로 거점을 찾고 빠르게 이동하세요
+          </p>
+          <p className="mt-2 font-serif text-xs text-[#6b5a3e]">
+            <span
+              className={`mr-1.5 inline-block h-1.5 w-1.5 rounded-full ${
+                connectionMode === 'local' ? 'bg-[#9a8b74]' : 'bg-[#5a8f5a]'
+              }`}
+              aria-hidden
+            />
+            {onlineLabel}
+            {connectionMode === 'webrtc'
+              ? ' · P2P'
+              : connectionMode === 'socket'
+                ? ' · 서버'
+                : ''}
           </p>
         </div>
       </header>
