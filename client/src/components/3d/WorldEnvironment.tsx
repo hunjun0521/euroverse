@@ -1,4 +1,4 @@
-import { ContactShadows, Environment, Sparkles } from '@react-three/drei'
+import { Clone, ContactShadows, Environment, Sparkles, useGLTF } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing'
 import { useLayoutEffect, useMemo, useRef } from 'react'
@@ -112,19 +112,37 @@ function BorderBridge() {
   )
 }
 
-function InstancedTrees() {
-  const trunkRef = useRef<THREE.InstancedMesh>(null)
-  const canopyRef = useRef<THREE.InstancedMesh>(null)
-  const count = 160
+function MangoTrees() {
+  const { scene } = useGLTF('/models/mango_tree.glb')
+  const count = 72
 
-  useLayoutEffect(() => {
-    if (!trunkRef.current || !canopyRef.current) return
-    const dummy = new THREE.Object3D()
-    const color = new THREE.Color()
-    const canopyColors = ['#c47a4a', '#b86b3c', '#d4925c', '#8f5a3a', '#c9a05a', '#6f8f4e']
+  const prepared = useMemo(() => {
+    const root = scene.clone(true)
+    root.traverse((obj) => {
+      const mesh = obj as THREE.Mesh
+      if (mesh.isMesh) {
+        mesh.castShadow = true
+        mesh.receiveShadow = true
+      }
+    })
+    root.updateMatrixWorld(true)
+    const box = new THREE.Box3().setFromObject(root)
+    const size = box.getSize(new THREE.Vector3())
+    const height = Math.max(size.y, 0.001)
+    // Normalize so base unit height ≈ 4.2 world units before per-tree scale.
+    const normalize = 4.2 / height
+    root.scale.setScalar(normalize)
+    root.updateMatrixWorld(true)
+    const fitted = new THREE.Box3().setFromObject(root)
+    root.position.y -= fitted.min.y
+    root.position.x -= (fitted.min.x + fitted.max.x) * 0.5
+    root.position.z -= (fitted.min.z + fitted.max.z) * 0.5
+    return root
+  }, [scene])
 
-    let placed = 0
-    for (let i = 0; placed < count && i < count * 5; i++) {
+  const placements = useMemo(() => {
+    const items: { x: number; y: number; z: number; rot: number; s: number }[] = []
+    for (let i = 0; items.length < count && i < count * 6; i++) {
       const side = seeded(i * 3.1) > 0.42 ? 1 : -1
       const x = side * (8 + seeded(i * 7.3) * 30)
       const z = (seeded(i * 11.9) - 0.5) * 56
@@ -132,49 +150,35 @@ function InstancedTrees() {
       let tooClose = false
       for (const spot of literarySpots) {
         const d = Math.hypot(x - spot.position[0], z - spot.position[2])
-        if (d < 4.5) {
+        if (d < 5) {
           tooClose = true
           break
         }
       }
       if (tooClose) continue
-
-      const y = getTerrainHeight(x, z)
-      const s = 0.65 + seeded(i * 5.5) * 0.55
-      dummy.position.set(x, y, z)
-      dummy.rotation.set(0, seeded(i) * Math.PI * 2, 0)
-      dummy.scale.set(s, s, s)
-      dummy.updateMatrix()
-      trunkRef.current.setMatrixAt(placed, dummy.matrix)
-
-      dummy.position.set(x, y + 2.1 * s, z)
-      dummy.scale.set(s * 1.15, s * 1.15, s * 1.15)
-      dummy.updateMatrix()
-      canopyRef.current.setMatrixAt(placed, dummy.matrix)
-      color.set(canopyColors[Math.floor(seeded(i * 2.2) * canopyColors.length)])
-      canopyRef.current.setColorAt(placed, color)
-      placed++
+      items.push({
+        x,
+        y: getTerrainHeight(x, z),
+        z,
+        rot: seeded(i) * Math.PI * 2,
+        s: 0.75 + seeded(i * 5.5) * 0.45,
+      })
     }
-    trunkRef.current.count = placed
-    canopyRef.current.count = placed
-    trunkRef.current.instanceMatrix.needsUpdate = true
-    canopyRef.current.instanceMatrix.needsUpdate = true
-    if (canopyRef.current.instanceColor) canopyRef.current.instanceColor.needsUpdate = true
+    return items
   }, [])
 
   return (
     <group>
-      <instancedMesh ref={trunkRef} args={[undefined, undefined, count]} castShadow>
-        <cylinderGeometry args={[0.12, 0.22, 2.2, 6]} />
-        <meshStandardMaterial color="#6b4f3a" roughness={0.9} />
-      </instancedMesh>
-      <instancedMesh ref={canopyRef} args={[undefined, undefined, count]} castShadow>
-        <sphereGeometry args={[1.15, 8, 8]} />
-        <meshStandardMaterial roughness={0.85} />
-      </instancedMesh>
+      {placements.map((p, i) => (
+        <group key={i} position={[p.x, p.y, p.z]} rotation={[0, p.rot, 0]} scale={p.s}>
+          <Clone object={prepared} />
+        </group>
+      ))}
     </group>
   )
 }
+
+useGLTF.preload('/models/mango_tree.glb')
 
 function VillageProps() {
   const lampRef = useRef<THREE.InstancedMesh>(null)
@@ -343,7 +347,7 @@ export function WorldEnvironment() {
       <TerrainHills />
       <RhineRiver />
       <BorderBridge />
-      <InstancedTrees />
+      <MangoTrees />
       <VillageProps />
       <LampCaps />
       <RegionLabels />

@@ -10,31 +10,10 @@ interface LandmarkStandeeProps {
   onSelect?: (id: string) => void
 }
 
+/** Soft ground ring + path lamps — no fences/railings. */
 function PedestalGarden({ radius = 2.6 }: { radius?: number }) {
-  const posts = useMemo(() => {
-    const items: { x: number; z: number; rot: number }[] = []
-    const n = 10
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2
-      items.push({ x: Math.cos(a) * radius, z: Math.sin(a) * radius, rot: a })
-    }
-    return items
-  }, [radius])
-
   return (
     <group>
-      {posts.map((p, i) => (
-        <group key={i} position={[p.x, 0, p.z]} rotation={[0, -p.rot, 0]}>
-          <mesh position={[0, 0.35, 0]} castShadow>
-            <boxGeometry args={[0.18, 0.7, 0.18]} />
-            <meshStandardMaterial color="#9a8b74" roughness={0.9} />
-          </mesh>
-          <mesh position={[0.55, 0.62, 0]}>
-            <boxGeometry args={[1.05, 0.08, 0.08]} />
-            <meshStandardMaterial color="#b08d57" metalness={0.35} roughness={0.45} />
-          </mesh>
-        </group>
-      ))}
       <mesh position={[0, 0.12, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[radius - 0.15, radius + 0.2, 48]} />
         <meshStandardMaterial color="#cfc0a6" roughness={0.95} />
