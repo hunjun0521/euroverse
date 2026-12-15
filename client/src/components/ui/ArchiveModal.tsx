@@ -1,49 +1,97 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { getSpotById } from '../../data/literarySpots'
 import { useGameStore } from '../../store/gameStore'
+
+type PlayerMode = 'local' | 'dummy' | 'youtube'
 
 function CurationPlayer({
   title,
   youtubeUrl,
+  localVideo,
   progress,
   accent,
+  onLocalProgress,
 }: {
   title: string
   youtubeUrl?: string
+  localVideo?: string
   progress: number
   accent: string
+  onLocalProgress?: (pct: number, ended: boolean) => void
 }) {
-  const [mode, setMode] = useState<'dummy' | 'youtube'>('dummy')
+  const hasLocal = Boolean(localVideo)
+  const [mode, setMode] = useState<PlayerMode>(hasLocal ? 'local' : 'dummy')
+  const videoRef = useRef<HTMLVideoElement>(null)
+
+  useEffect(() => {
+    setMode(hasLocal ? 'local' : 'dummy')
+  }, [localVideo, hasLocal])
 
   return (
     <div className="overflow-hidden rounded-xl border border-white/40 bg-[#1a1510]">
-      <div className="flex gap-2 border-b border-white/10 px-3 py-2">
-        <button
-          type="button"
-          onClick={() => setMode('dummy')}
-          className="rounded-full px-3 py-1 font-serif text-xs"
-          style={{
-            background: mode === 'dummy' ? 'rgba(176,141,87,0.35)' : 'rgba(255,255,255,0.08)',
-            color: '#f4efe6',
-          }}
-        >
-          큐레이션 영상
-        </button>
-        <button
-          type="button"
-          onClick={() => setMode('youtube')}
-          className="rounded-full px-3 py-1 font-serif text-xs"
-          style={{
-            background: mode === 'youtube' ? 'rgba(176,141,87,0.35)' : 'rgba(255,255,255,0.08)',
-            color: '#f4efe6',
-          }}
-        >
-          YouTube
-        </button>
+      <div className="flex flex-wrap gap-2 border-b border-white/10 px-3 py-2">
+        {hasLocal && (
+          <button
+            type="button"
+            onClick={() => setMode('local')}
+            className="rounded-full px-3 py-1 font-serif text-xs"
+            style={{
+              background: mode === 'local' ? 'rgba(176,141,87,0.35)' : 'rgba(255,255,255,0.08)',
+              color: '#f4efe6',
+            }}
+          >
+            지역 영상
+          </button>
+        )}
+        {!hasLocal && (
+          <button
+            type="button"
+            onClick={() => setMode('dummy')}
+            className="rounded-full px-3 py-1 font-serif text-xs"
+            style={{
+              background: mode === 'dummy' ? 'rgba(176,141,87,0.35)' : 'rgba(255,255,255,0.08)',
+              color: '#f4efe6',
+            }}
+          >
+            큐레이션 영상
+          </button>
+        )}
+        {youtubeUrl && (
+          <button
+            type="button"
+            onClick={() => setMode('youtube')}
+            className="rounded-full px-3 py-1 font-serif text-xs"
+            style={{
+              background: mode === 'youtube' ? 'rgba(176,141,87,0.35)' : 'rgba(255,255,255,0.08)',
+              color: '#f4efe6',
+            }}
+          >
+            YouTube
+          </button>
+        )}
       </div>
 
-      <div className="relative aspect-video w-full">
-        {mode === 'youtube' && youtubeUrl ? (
+      <div className="relative aspect-video w-full bg-black">
+        {mode === 'local' && localVideo ? (
+          <video
+            ref={videoRef}
+            key={localVideo}
+            className="h-full w-full"
+            src={localVideo}
+            controls
+            playsInline
+            preload="metadata"
+            onTimeUpdate={(e) => {
+              const el = e.currentTarget
+              if (!el.duration || !Number.isFinite(el.duration)) return
+              const pct = Math.min(100, Math.round((el.currentTime / el.duration) * 100))
+              onLocalProgress?.(pct, false)
+            }}
+            onEnded={() => onLocalProgress?.(100, true)}
+          >
+            <track kind="captions" />
+          </video>
+        ) : mode === 'youtube' && youtubeUrl ? (
           <iframe
             title={`${title} archive`}
             src={youtubeUrl}
@@ -92,14 +140,16 @@ export function ArchiveModal() {
 
   const spot = archiveSpotId ? getSpotById(archiveSpotId) : undefined
   const alreadyUnlocked = spot ? unlockedStamps.includes(spot.id) : false
+  const hasLocalVideo = Boolean(spot?.localVideo)
 
   useEffect(() => {
     setWatched(false)
     setProgress(0)
   }, [archiveSpotId])
 
+  // Simulated progress only when there is no local video to watch.
   useEffect(() => {
-    if (!spot || watched || alreadyUnlocked) return
+    if (!spot || watched || alreadyUnlocked || hasLocalVideo) return
     const timer = window.setInterval(() => {
       setProgress((p) => {
         const next = Math.min(100, p + 2)
@@ -111,7 +161,7 @@ export function ArchiveModal() {
       })
     }, 120)
     return () => window.clearInterval(timer)
-  }, [spot, watched, alreadyUnlocked, unlockSpotRewards])
+  }, [spot, watched, alreadyUnlocked, unlockSpotRewards, hasLocalVideo])
 
   if (!spot) return null
 
@@ -150,15 +200,25 @@ export function ArchiveModal() {
               <CurationPlayer
                 title={spot.workTitle}
                 youtubeUrl={spot.videoUrl}
+                localVideo={spot.localVideo}
                 progress={alreadyUnlocked || watched ? 100 : progress}
                 accent={spot.costumeColor}
+                onLocalProgress={(pct, ended) => {
+                  if (alreadyUnlocked || watched) return
+                  setProgress(pct)
+                  if (ended || pct >= 95) {
+                    setWatched(true)
+                    setProgress(100)
+                    unlockSpotRewards(spot.id, spot.costumeId)
+                  }
+                }}
               />
             </div>
 
             {!alreadyUnlocked && !watched && (
               <div className="mt-3">
                 <div className="mb-1 flex justify-between font-serif text-xs text-[#6b5a3e]">
-                  <span>큐레이션 감상 중…</span>
+                  <span>{hasLocalVideo ? '영상 감상 중…' : '큐레이션 감상 중…'}</span>
                   <span>{progress}%</span>
                 </div>
                 <div className="h-1.5 overflow-hidden rounded-full bg-white/50">

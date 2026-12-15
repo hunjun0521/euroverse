@@ -25,7 +25,10 @@ export interface LiterarySpot {
   modelHeight?: number
   summary: string
   placeRelation: string
+  /** YouTube embed URL (optional secondary player). */
   videoUrl: string
+  /** Local MP4 under public/ for archive playback. */
+  localVideo?: string
   costumeId: CostumeId
   costumeName: string
   costumeColor: string
@@ -243,6 +246,7 @@ export const literarySpots: LiterarySpot[] = [
     placeRelation:
       '나골트강이 흐르는 칼프와 인근 신학교는 헤세 문학의 원형이다. 다리 위의 풍경은 억압에서 자아로 건너가는 통로처럼 읽힌다.',
     videoUrl: 'https://www.youtube.com/embed/M7lc1UVf-VE',
+    localVideo: '/videos/calw.mp4',
     costumeId: 'abraxas_cape',
     costumeName: COSTUME_CATALOG.abraxas_cape.name,
     costumeColor: COSTUME_CATALOG.abraxas_cape.color,

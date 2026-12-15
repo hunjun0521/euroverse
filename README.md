@@ -24,7 +24,8 @@ npm run dev
 
 WASD 이동 · 바닥 클릭 이동(금빛 링) · 드래그 시야 회전 · 휠 줌
 
-## 랜드마크 모델
+## 랜드마크 모델 · 영상
 
 파리: `client/public/models/eiffel_tower.glb`  
+칼프: `client/public/videos/calw.mp4` (아카이브에서 재생)  
 다른 지역은 사진 없이 지역 비석(스텔라) 마커를 사용합니다.
