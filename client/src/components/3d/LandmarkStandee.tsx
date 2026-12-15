@@ -3,7 +3,6 @@ import { useFrame } from '@react-three/fiber'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { getTerrainHeight, type LiterarySpot } from '../../data/literarySpots'
-import { useTransparentTexture } from '../../hooks/useTransparentTexture'
 
 interface LandmarkStandeeProps {
   spot: LiterarySpot
@@ -149,46 +148,41 @@ function LandmarkModelVisual({
   return <primitive object={prepared} />
 }
 
-function PhotoStandeeVisual({
-  spot,
+/** Abstract marker for regions without a GLB — no photos. */
+function RegionStele({
+  accent,
   highlighted,
-  height,
 }: {
-  spot: LiterarySpot
+  accent: string
   highlighted: boolean
-  height: number
 }) {
-  const { texture, aspect, loading } = useTransparentTexture(spot.image, spot.nameEn)
-  const width = height * Math.max(0.55, aspect)
-
-  if (loading || !texture) return null
-
   return (
-    <>
-      <mesh position={[0, 0.4 + height / 2, 0]} castShadow>
-        <planeGeometry args={[width, height]} />
+    <group position={[0, 0.35, 0]}>
+      <mesh position={[0, 1.35, 0]} castShadow>
+        <boxGeometry args={[0.85, 2.7, 0.28]} />
         <meshStandardMaterial
-          map={texture}
-          transparent
-          alphaTest={0.08}
-          roughness={0.65}
-          metalness={0.05}
-          side={THREE.DoubleSide}
+          color="#d9c7a3"
+          roughness={0.72}
+          metalness={0.12}
           emissive={highlighted ? '#ffe6b0' : '#000000'}
-          emissiveIntensity={highlighted ? 0.25 : 0}
+          emissiveIntensity={highlighted ? 0.18 : 0}
         />
       </mesh>
-      <mesh position={[0, 0.4 + height / 2, -0.04]}>
-        <planeGeometry args={[width + 0.1, height + 0.1]} />
+      <mesh position={[0, 2.85, 0]} castShadow>
+        <boxGeometry args={[1.05, 0.18, 0.36]} />
+        <meshStandardMaterial color="#b08d57" metalness={0.55} roughness={0.35} />
+      </mesh>
+      <mesh position={[0, 1.55, 0.16]}>
+        <boxGeometry args={[0.42, 0.42, 0.04]} />
         <meshStandardMaterial
-          color="#b08d57"
-          metalness={0.7}
-          roughness={0.35}
-          transparent
-          opacity={0.5}
+          color={accent}
+          metalness={0.4}
+          roughness={0.4}
+          emissive={accent}
+          emissiveIntensity={highlighted ? 0.35 : 0.12}
         />
       </mesh>
-    </>
+    </group>
   )
 }
 
@@ -198,9 +192,9 @@ export function LandmarkStandee({ spot, highlighted, onSelect }: LandmarkStandee
   const halo = useRef<THREE.PointLight>(null)
   const groundY = getTerrainHeight(spot.position[0], spot.position[2])
   const hasModel = Boolean(spot.model)
-  const photoHeight = 4.2
   const modelHeight = spot.modelHeight ?? 7.5
-  const contentTop = hasModel ? 0.35 + modelHeight : 0.4 + photoHeight
+  const steleTop = 0.35 + 2.9
+  const contentTop = hasModel ? 0.35 + modelHeight : steleTop
   const pedestalRadius = hasModel ? 3.1 : 2.6
 
   const goldMat = useMemo(
@@ -295,7 +289,7 @@ export function LandmarkStandee({ spot, highlighted, onSelect }: LandmarkStandee
         {hasModel && spot.model ? (
           <LandmarkModelVisual url={spot.model} targetHeight={modelHeight} pedestalY={0.35} />
         ) : (
-          <PhotoStandeeVisual spot={spot} highlighted={highlighted} height={photoHeight} />
+          <RegionStele accent={spot.costumeColor} highlighted={highlighted} />
         )}
 
         <LandmarkLabels spot={spot} contentTop={contentTop} />

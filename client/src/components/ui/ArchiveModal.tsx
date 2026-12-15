@@ -4,14 +4,14 @@ import { useGameStore } from '../../store/gameStore'
 
 function CurationPlayer({
   title,
-  image,
   youtubeUrl,
   progress,
+  accent,
 }: {
   title: string
-  image: string
   youtubeUrl?: string
   progress: number
+  accent: string
 }) {
   const [mode, setMode] = useState<'dummy' | 'youtube'>('dummy')
 
@@ -55,9 +55,7 @@ function CurationPlayer({
           <div
             className="relative flex h-full w-full items-end justify-start overflow-hidden p-5"
             style={{
-              backgroundImage: `linear-gradient(180deg, rgba(26,21,16,0.15), rgba(26,21,16,0.82)), url(${image})`,
-              backgroundSize: 'cover',
-              backgroundPosition: 'center',
+              background: `radial-gradient(ellipse at 30% 20%, ${accent}55, transparent 55%), linear-gradient(165deg, #2c2418 0%, #1a1510 55%, #3d3224 100%)`,
             }}
           >
             <div className="absolute inset-0 flex items-center justify-center">
@@ -151,9 +149,9 @@ export function ArchiveModal() {
             <div className="mt-5">
               <CurationPlayer
                 title={spot.workTitle}
-                image={spot.image}
                 youtubeUrl={spot.videoUrl}
                 progress={alreadyUnlocked || watched ? 100 : progress}
+                accent={spot.costumeColor}
               />
             </div>
 
@@ -181,17 +179,18 @@ export function ArchiveModal() {
           </div>
 
           <div className="flex flex-col gap-5 p-5 md:p-7">
-            <figure>
-              <img
-                src={spot.image}
-                alt={spot.place}
-                className="max-h-48 w-full rounded-xl object-contain object-bottom"
-                style={{ background: 'linear-gradient(180deg, #f7f2ea 0%, #efe6d6 100%)' }}
-              />
-              <figcaption className="mt-2 font-serif text-sm text-[#6b5a3e]">
-                {spot.name} · {spot.place}
-              </figcaption>
-            </figure>
+            <div
+              className="rounded-xl border border-white/40 px-4 py-5"
+              style={{
+                background: `linear-gradient(145deg, rgba(255,255,255,0.55), ${spot.costumeColor}22)`,
+              }}
+            >
+              <p className="font-serif text-xs tracking-[0.22em] text-[#b08d57] uppercase">
+                Region {spot.regionNumber}
+              </p>
+              <p className="mt-1 font-serif text-xl text-[#2c2418]">{spot.name}</p>
+              <p className="mt-1 font-serif text-sm text-[#6b5a3e]">{spot.place}</p>
+            </div>
 
             <section>
               <h3 className="font-serif text-lg font-semibold text-[#2c2418]">장소와 작품</h3>

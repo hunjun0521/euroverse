@@ -19,8 +19,7 @@ export interface LiterarySpot {
   author: string
   year: string
   place: string
-  image: string
-  /** Optional GLB landmark model (replaces photo standee in the 3D world). */
+  /** Optional GLB landmark model in the 3D world. */
   model?: string
   /** Target world height for `model` (meters-ish world units). */
   modelHeight?: number
@@ -127,7 +126,6 @@ export const literarySpots: LiterarySpot[] = [
     author: '빅토르 위고',
     year: '1831',
     place: '시테섬 노트르담 대성당',
-    image: '/images/landmarks/paris.png',
     model: '/models/eiffel_tower.glb',
     modelHeight: 7.5,
     summary:
@@ -152,7 +150,6 @@ export const literarySpots: LiterarySpot[] = [
     author: '빅토르 위고',
     year: '1862',
     place: '시타델 성곽과 구시가지',
-    image: '/images/landmarks/montreuil.png',
     summary:
       "미리엘 주교의 자비로 회심한 장 발장이 '마들렌 시장'으로 신분을 숨기고 가난한 마을을 일으키며, 자베르의 추격과 혁명 속에서도 사랑과 인간 구원을 실천하는 이야기.",
     placeRelation:
@@ -175,7 +172,6 @@ export const literarySpots: LiterarySpot[] = [
     author: '알렉상드르 뒤마',
     year: '1844~1846',
     place: '이프 성 & 마르세유 구항구',
-    image: '/images/landmarks/marseille.png',
     summary:
       '억울한 누명으로 섬 감옥 이프 성에 14년간 갇혔던 선원 에드몽 당테스가 탈옥 후 몬테크리스토 백작이 되어 복수를 실행하고 끝내 용서와 희망의 의미를 깨닫는 서사.',
     placeRelation:
@@ -198,7 +194,6 @@ export const literarySpots: LiterarySpot[] = [
     author: '알퐁스 도데',
     year: '1873',
     place: '스트라스부르 인근 시골 마을 학교',
-    image: '/images/landmarks/alsace.png',
     summary:
       '보불전쟁 패배로 독일령이 된 마을 학교에서 아멜 선생님이 마지막 프랑스어 수업을 진행하며 소년 프란츠에게 모국어와 자유의 소중함을 일깨워주는 이야기.',
     placeRelation:
@@ -221,7 +216,6 @@ export const literarySpots: LiterarySpot[] = [
     author: '하인리히 하이네',
     year: '1827',
     place: '라인강 협곡 절벽',
-    image: '/images/landmarks/lorelei.png',
     summary:
       '물살이 거센 라인강 132m 절벽 위에서 황금 머릿결을 빗으며 노래하는 요정 로렐라이의 선율에 뱃사공이 홀려 암초에 난파되는 비극적 낭만주의 서정시.',
     placeRelation:
@@ -244,7 +238,6 @@ export const literarySpots: LiterarySpot[] = [
     author: '헤르만 헤세',
     year: '1906 / 1919',
     place: '칼프 헤세 생가 & 나골트강 다리',
-    image: '/images/landmarks/calw.png',
     summary:
       '억압적 교육 시스템에 짓눌린 소년 한스의 비극과 기존 관습이라는 알을 깨고 진정한 자아를 찾아가는 싱클레어의 성장을 다룸.',
     placeRelation:
@@ -267,7 +260,6 @@ export const literarySpots: LiterarySpot[] = [
     author: '요한 볼프강 폰 괴테',
     year: '1808',
     place: '라이프치히 아우어바흐 켈러',
-    image: '/images/landmarks/leipzig.png',
     summary:
       '지하 술집 아우어바흐 켈러를 배경으로, 학문에 한계를 느낀 파우스트 박사가 악마 메피스토펠레스와 계약을 맺고 욕망과 구원 사이에서 갈등하는 비극.',
     placeRelation:
@@ -290,7 +282,6 @@ export const literarySpots: LiterarySpot[] = [
     author: '그림 형제',
     year: '1819',
     place: '브레멘 시청 옆 음악대 동상',
-    image: '/images/landmarks/bremen.png',
     summary:
       '버림받을 위기에 처한 당나귀, 개, 고양이, 수탉이 자유로운 음악가를 꿈꾸며 길을 떠났다가 힘을 합쳐 도둑들을 쫓아내는 희망의 우화.',
     placeRelation:
