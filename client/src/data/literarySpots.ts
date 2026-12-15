@@ -20,6 +20,10 @@ export interface LiterarySpot {
   year: string
   place: string
   image: string
+  /** Optional GLB landmark model (replaces photo standee in the 3D world). */
+  model?: string
+  /** Target world height for `model` (meters-ish world units). */
+  modelHeight?: number
   summary: string
   placeRelation: string
   videoUrl: string
@@ -124,6 +128,8 @@ export const literarySpots: LiterarySpot[] = [
     year: '1831',
     place: '시테섬 노트르담 대성당',
     image: '/images/landmarks/paris.png',
+    model: '/models/eiffel_tower.glb',
+    modelHeight: 7.5,
     summary:
       '철거 위기의 대성당을 지키기 위해 집필된 작품으로, 15세기 파리를 배경으로 종지기 콰지모도가 집시 여인 에스메랄다를 지키기 위해 비극적 운명에 맞서는 이야기.',
     placeRelation:
