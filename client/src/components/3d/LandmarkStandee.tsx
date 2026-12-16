@@ -278,3 +278,4 @@ export function LandmarkStandee({ spot, highlighted, onSelect }: LandmarkStandee
 }
 
 useGLTF.preload('/models/eiffel_tower.glb')
+useGLTF.preload('/models/anime_medieval_house.glb')
