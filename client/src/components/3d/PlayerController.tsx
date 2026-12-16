@@ -2,7 +2,10 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import {
+  BRIDGE_WALK_Y,
   getTerrainHeight,
+  isOnBridge,
+  isRiverCrossing,
   literarySpots,
   WORLD_BOUNDS,
 } from '../../data/literarySpots'
@@ -121,7 +124,7 @@ export function PlayerController({ onMove, speech = null }: PlayerControllerProp
         const x = THREE.MathUtils.clamp(clickPoint.x, WORLD_BOUNDS.minX, WORLD_BOUNDS.maxX)
         const z = THREE.MathUtils.clamp(clickPoint.z, WORLD_BOUNDS.minZ, WORLD_BOUNDS.maxZ)
         let gx = x
-        if (Math.abs(gx) < 4.5 && Math.abs(z) > 2.2) {
+        if (Math.abs(gx) < 4.5 && !isRiverCrossing(z)) {
           gx = gx < 0 ? -5.5 : 5.5
         }
         target.current.set(gx, 0, z)
@@ -174,7 +177,7 @@ export function PlayerController({ onMove, speech = null }: PlayerControllerProp
       target.current.add(move)
       target.current.x = THREE.MathUtils.clamp(target.current.x, WORLD_BOUNDS.minX, WORLD_BOUNDS.maxX)
       target.current.z = THREE.MathUtils.clamp(target.current.z, WORLD_BOUNDS.minZ, WORLD_BOUNDS.maxZ)
-      if (Math.abs(target.current.x) < 4.5 && Math.abs(target.current.z) > 2.2) {
+      if (Math.abs(target.current.x) < 4.5 && !isRiverCrossing(target.current.z)) {
         target.current.x = target.current.x < 0 ? -5.5 : 5.5
       }
     }
@@ -183,8 +186,7 @@ export function PlayerController({ onMove, speech = null }: PlayerControllerProp
     pos.current.x = THREE.MathUtils.lerp(pos.current.x, target.current.x, damp)
     pos.current.z = THREE.MathUtils.lerp(pos.current.z, target.current.z, damp)
     const groundY = Math.max(0, getTerrainHeight(pos.current.x, pos.current.z))
-    const onBridge = Math.abs(pos.current.x) < 7 && Math.abs(pos.current.z) < 1.9
-    pos.current.y = onBridge ? 0.72 : groundY
+    pos.current.y = isOnBridge(pos.current.x, pos.current.z) ? BRIDGE_WALK_Y : groundY
 
     const dx = target.current.x - pos.current.x
     const dz = target.current.z - pos.current.z

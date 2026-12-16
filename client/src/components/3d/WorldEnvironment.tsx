@@ -1,9 +1,8 @@
-import { Clone, ContactShadows, Environment, Sparkles, useGLTF } from '@react-three/drei'
-import { useFrame } from '@react-three/fiber'
+import { Clone, ContactShadows, Environment, Sparkles, useAnimations, useGLTF } from '@react-three/drei'
 import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing'
-import { useLayoutEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { getTerrainHeight, literarySpots } from '../../data/literarySpots'
+import { getTerrainHeight, literarySpots, RIVER_BRIDGE_ZS } from '../../data/literarySpots'
 
 function seeded(i: number) {
   const x = Math.sin(i * 127.1 + 311.7) * 43758.5453
@@ -74,34 +73,59 @@ function TerrainHills() {
 useGLTF.preload('/models/floor_material.glb')
 
 function RhineRiver() {
-  const matRef = useRef<THREE.MeshStandardMaterial>(null)
-  const meshRef = useRef<THREE.Mesh>(null)
+  const wrap = useRef<THREE.Group>(null)
+  const { scene, animations } = useGLTF('/models/water_animation.glb')
+  const cloned = useMemo(() => {
+    const root = scene.clone(true)
+    root.traverse((obj) => {
+      const mesh = obj as THREE.Mesh
+      if (mesh.isMesh) {
+        mesh.receiveShadow = true
+        const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
+        for (const mat of mats) {
+          const std = mat as THREE.MeshStandardMaterial
+          if (std) {
+            std.transparent = true
+            std.depthWrite = false
+          }
+        }
+      }
+    })
+    return root
+  }, [scene])
+  const { actions, names } = useAnimations(animations, wrap)
 
-  useFrame((state) => {
-    const t = state.clock.elapsedTime
-    if (matRef.current) {
-      matRef.current.emissiveIntensity = 0.08 + Math.sin(t * 0.7) * 0.03
+  useEffect(() => {
+    const clip = names[0] ? actions[names[0]] : undefined
+    clip?.reset().fadeIn(0.25).play()
+    return () => {
+      clip?.fadeOut(0.15)
     }
-    if (meshRef.current) {
-      meshRef.current.position.y = -0.22 + Math.sin(t * 0.55) * 0.025
-    }
-  })
+  }, [actions, names])
+
+  useLayoutEffect(() => {
+    if (!wrap.current) return
+    cloned.position.set(0, 0, 0)
+    cloned.rotation.set(0, 0, 0)
+    cloned.scale.setScalar(1)
+    cloned.updateMatrixWorld(true)
+    const box = new THREE.Box3().setFromObject(cloned)
+    const size = box.getSize(new THREE.Vector3())
+    const center = box.getCenter(new THREE.Vector3())
+    cloned.position.set(-center.x, -box.min.y, -center.z)
+
+    const sx = 12.4 / Math.max(size.x, 0.001)
+    const sz = 64 / Math.max(size.z, 0.001)
+    const sy = Math.min(0.55, Math.max(0.18, Math.min(sx, sz) * 0.42))
+    wrap.current.scale.set(sx, sy, sz)
+    wrap.current.position.set(0, -0.28, 0)
+  }, [cloned])
 
   return (
     <group>
-      <mesh ref={meshRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.22, 0]} receiveShadow>
-        <planeGeometry args={[11, 62]} />
-        <meshStandardMaterial
-          ref={matRef}
-          color="#8fb8c9"
-          roughness={0.18}
-          metalness={0.35}
-          transparent
-          opacity={0.88}
-          emissive="#b7d7e4"
-          emissiveIntensity={0.1}
-        />
-      </mesh>
+      <group ref={wrap}>
+        <primitive object={cloned} />
+      </group>
       {([-6.4, 6.4] as const).map((x) => (
         <mesh key={x} rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.02, 0]}>
           <planeGeometry args={[2.2, 62]} />
@@ -112,48 +136,69 @@ function RhineRiver() {
   )
 }
 
-function BorderBridge() {
+function DreamyBridge({ z }: { z: number }) {
+  const { scene } = useGLTF('/models/dreamy_bridge.glb')
+  const prepared = useMemo(() => {
+    const root = scene.clone(true)
+    root.traverse((obj) => {
+      const mesh = obj as THREE.Mesh
+      if (mesh.isMesh) {
+        mesh.castShadow = true
+        mesh.receiveShadow = true
+      }
+    })
+    return root
+  }, [scene])
+
+  useLayoutEffect(() => {
+    prepared.position.set(0, 0, 0)
+    prepared.rotation.set(0, 0, 0)
+    prepared.scale.setScalar(1)
+    prepared.updateMatrixWorld(true)
+
+    let box = new THREE.Box3().setFromObject(prepared)
+    let size = box.getSize(new THREE.Vector3())
+    if (size.z > size.x) prepared.rotation.y = Math.PI / 2
+    prepared.updateMatrixWorld(true)
+
+    box = new THREE.Box3().setFromObject(prepared)
+    size = box.getSize(new THREE.Vector3())
+    const span = 15.2
+    prepared.scale.setScalar(span / Math.max(size.x, 0.001))
+    prepared.updateMatrixWorld(true)
+
+    box = new THREE.Box3().setFromObject(prepared)
+    size = box.getSize(new THREE.Vector3())
+    const center = box.getCenter(new THREE.Vector3())
+    prepared.position.x -= center.x
+    prepared.position.z -= center.z
+    // Seat piers in the water and keep the deck near walking height.
+    prepared.position.y += -0.38 - box.min.y
+    prepared.updateMatrixWorld(true)
+    box = new THREE.Box3().setFromObject(prepared)
+    const deckGuess = box.min.y + box.getSize(new THREE.Vector3()).y * 0.42
+    prepared.position.y += 0.72 - deckGuess
+  }, [prepared])
+
   return (
-    <group position={[0, 0.15, 0]}>
-      <mesh castShadow receiveShadow position={[0, 0.55, 0]}>
-        <boxGeometry args={[14, 0.28, 3.4]} />
-        <meshStandardMaterial color="#c4b49a" roughness={0.75} metalness={0.08} />
-      </mesh>
-      <mesh position={[0, 0.72, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[13.5, 2]} />
-        <meshStandardMaterial color="#b5a48a" roughness={0.9} />
-      </mesh>
-      {([-4.5, 0, 4.5] as const).map((x) => (
-        <mesh key={`pier-${x}`} castShadow position={[x, -0.35, 0]}>
-          <boxGeometry args={[1.8, 1.6, 2.6]} />
-          <meshStandardMaterial color="#8f816c" roughness={0.88} />
-        </mesh>
+    <group position={[0, 0, z]}>
+      <primitive object={prepared} />
+    </group>
+  )
+}
+
+function RiverBridges() {
+  return (
+    <group>
+      {RIVER_BRIDGE_ZS.map((z) => (
+        <DreamyBridge key={z} z={z} />
       ))}
-      {([-1.5, 1.5] as const).map((z) => (
-        <group key={z}>
-          <mesh position={[0, 1.05, z]}>
-            <boxGeometry args={[13.8, 0.12, 0.12]} />
-            <meshStandardMaterial color="#b08d57" metalness={0.55} roughness={0.35} />
-          </mesh>
-          {[-5, -2.5, 0, 2.5, 5].map((x) => (
-            <mesh key={`${z}-${x}`} position={[x, 0.85, z]}>
-              <cylinderGeometry args={[0.06, 0.07, 0.55, 8]} />
-              <meshStandardMaterial color="#b08d57" metalness={0.5} roughness={0.4} />
-            </mesh>
-          ))}
-        </group>
-      ))}
-      <mesh position={[0, -0.05, 0]} rotation={[0, 0, Math.PI / 2]}>
-        <torusGeometry args={[2.4, 0.28, 10, 24, Math.PI]} />
-        <meshStandardMaterial color="#a89880" roughness={0.8} />
-      </mesh>
     </group>
   )
 }
 
 function MangoTrees() {
   const { scene } = useGLTF('/models/mango_tree.glb')
-  const count = 72
 
   const prepared = useMemo(() => {
     const root = scene.clone(true)
@@ -168,7 +213,6 @@ function MangoTrees() {
     const box = new THREE.Box3().setFromObject(root)
     const size = box.getSize(new THREE.Vector3())
     const height = Math.max(size.y, 0.001)
-    // Normalize so base unit height ≈ 4.2 world units before per-tree scale.
     const normalize = 4.2 / height
     root.scale.setScalar(normalize)
     root.updateMatrixWorld(true)
@@ -181,28 +225,26 @@ function MangoTrees() {
 
   const placements = useMemo(() => {
     const items: { x: number; y: number; z: number; rot: number; s: number }[] = []
-    for (let i = 0; items.length < count && i < count * 6; i++) {
-      const side = seeded(i * 3.1) > 0.42 ? 1 : -1
-      const x = side * (8 + seeded(i * 7.3) * 30)
-      const z = (seeded(i * 11.9) - 0.5) * 56
-      if (Math.abs(x) < 7) continue
-      let tooClose = false
-      for (const spot of literarySpots) {
-        const d = Math.hypot(x - spot.position[0], z - spot.position[2])
-        if (d < 5) {
-          tooClose = true
-          break
+    literarySpots.forEach((spot, si) => {
+      for (let k = 0; k < 7; k++) {
+        const a = (k / 7) * Math.PI * 2 + seeded(si * 17 + k) * 0.35
+        const r = 6.6 + seeded(si * 9 + k * 2.4) * 2.1
+        let x = spot.position[0] + Math.cos(a) * r
+        let z = spot.position[2] + Math.sin(a) * r
+        if (Math.abs(x) < 7.4) {
+          x = spot.position[0] < 0 ? Math.min(x, -8.2) : Math.max(x, 8.2)
         }
+        x = THREE.MathUtils.clamp(x, -38, 38)
+        z = THREE.MathUtils.clamp(z, -28, 28)
+        items.push({
+          x,
+          y: getTerrainHeight(x, z),
+          z,
+          rot: seeded(si * 3 + k) * Math.PI * 2,
+          s: 0.78 + seeded(si + k * 4.2) * 0.38,
+        })
       }
-      if (tooClose) continue
-      items.push({
-        x,
-        y: getTerrainHeight(x, z),
-        z,
-        rot: seeded(i) * Math.PI * 2,
-        s: 0.75 + seeded(i * 5.5) * 0.45,
-      })
-    }
+    })
     return items
   }, [])
 
@@ -218,6 +260,8 @@ function MangoTrees() {
 }
 
 useGLTF.preload('/models/mango_tree.glb')
+useGLTF.preload('/models/water_animation.glb')
+useGLTF.preload('/models/dreamy_bridge.glb')
 
 function VillageProps() {
   const lampRef = useRef<THREE.InstancedMesh>(null)
@@ -385,7 +429,7 @@ export function WorldEnvironment() {
 
       <TerrainHills />
       <RhineRiver />
-      <BorderBridge />
+      <RiverBridges />
       <MangoTrees />
       <VillageProps />
       <LampCaps />

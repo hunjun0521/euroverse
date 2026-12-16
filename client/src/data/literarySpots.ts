@@ -40,6 +40,19 @@ export interface LiterarySpot {
   regionNumber: number
 }
 
+/** Two dreamy bridges spanning the Rhine. */
+export const RIVER_BRIDGE_ZS = [-12, 12] as const
+export const BRIDGE_HALF_Z = 2.3
+export const BRIDGE_WALK_Y = 0.72
+
+export function isOnBridge(x: number, z: number) {
+  return Math.abs(x) < 7 && RIVER_BRIDGE_ZS.some((bz) => Math.abs(z - bz) < BRIDGE_HALF_Z)
+}
+
+export function isRiverCrossing(z: number) {
+  return RIVER_BRIDGE_ZS.some((bz) => Math.abs(z - bz) < BRIDGE_HALF_Z + 0.15)
+}
+
 /** Compact literary continent (~80 × 60). */
 export const WORLD_BOUNDS = {
   minX: -40,
