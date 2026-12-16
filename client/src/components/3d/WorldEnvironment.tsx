@@ -10,7 +10,20 @@ function seeded(i: number) {
   return x - Math.floor(x)
 }
 
+function cloneTiledTexture(tex: THREE.Texture | null, repeatU: number, repeatV: number) {
+  if (!tex) return null
+  const next = tex.clone()
+  next.wrapS = THREE.RepeatWrapping
+  next.wrapT = THREE.RepeatWrapping
+  next.repeat.set(repeatU, repeatV)
+  next.anisotropy = 8
+  next.needsUpdate = true
+  return next
+}
+
 function TerrainHills() {
+  const { scene } = useGLTF('/models/floor_material.glb')
+
   const geo = useMemo(() => {
     const g = new THREE.PlaneGeometry(92, 68, 72, 54)
     g.rotateX(-Math.PI / 2)
@@ -24,15 +37,41 @@ function TerrainHills() {
     }
     pos.needsUpdate = true
     g.computeVertexNormals()
+    g.computeTangents()
     return g
   }, [])
 
-  return (
-    <mesh geometry={geo} receiveShadow>
-      <meshStandardMaterial color="#e8dcc8" roughness={0.92} metalness={0.02} />
-    </mesh>
-  )
+  const floorMat = useMemo(() => {
+    let source: THREE.MeshStandardMaterial | undefined
+    scene.traverse((obj) => {
+      const mesh = obj as THREE.Mesh
+      if (!source && mesh.isMesh) {
+        source = mesh.material as THREE.MeshStandardMaterial
+      }
+    })
+    if (!source) {
+      return new THREE.MeshStandardMaterial({ color: '#4a463c', roughness: 0.88 })
+    }
+
+    // One GLB tile sheet ≈ 4×4 stones; keep stones ~1.3 world units across the map.
+    const repeatU = 92 / 5.2
+    const repeatV = 68 / 5.2
+    const src = source
+    const mat = src.clone()
+    mat.map = cloneTiledTexture(src.map, repeatU, repeatV)
+    mat.normalMap = cloneTiledTexture(src.normalMap, repeatU, repeatV)
+    mat.roughnessMap = cloneTiledTexture(src.roughnessMap, repeatU, repeatV)
+    mat.metalnessMap = cloneTiledTexture(src.metalnessMap, repeatU, repeatV)
+    mat.aoMap = cloneTiledTexture(src.aoMap, repeatU, repeatV)
+    mat.side = THREE.FrontSide
+    mat.needsUpdate = true
+    return mat
+  }, [scene])
+
+  return <mesh geometry={geo} material={floorMat} receiveShadow />
 }
+
+useGLTF.preload('/models/floor_material.glb')
 
 function RhineRiver() {
   const matRef = useRef<THREE.MeshStandardMaterial>(null)

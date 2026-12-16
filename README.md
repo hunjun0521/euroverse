@@ -4,7 +4,7 @@
 
 ## 구성
 
-1. **코어 월드:** 콤팩트 구릉 지형, 라인강·국경 다리, mango_tree GLB 숲(~70)·가로등·벤치·꽃밭, SANSA 톤 fog/Bloom/Vignette/Sparkles
+1. **코어 월드:** floor_material GLB 타일 바닥(구릉·라인 골 유지), 라인강·국경 다리, mango_tree GLB 숲(~70)·가로등·벤치·꽃밭, SANSA 톤 fog/Bloom/Vignette/Sparkles
 2. **랜드마크 & UI:** 파리 에펠탑 GLB · 칼프 중세 가옥 GLB · 그 외 지역은 비석 마커(울타리/사진 스탠디 없음), 글래스모피즘 HUD·여권·옷장·아카이브(큐레이션/YouTube), 보상 즉시 착용
 3. **실시간 멀티플레이:** 아바타 위치·의상·근접 채팅 동기화. 로컬/전용 서버는 Express + socket.io, 퍼블리시된 정적 앱은 y-webrtc(P2P)로 동시 접속 지원. `VITE_SOCKET_URL`이 있으면 소켓 우선.
 
@@ -29,4 +29,5 @@ WASD 이동 · 바닥 클릭 이동(금빛 링) · 드래그 시야 회전 · �
 파리: `client/public/models/eiffel_tower.glb`  
 칼프: `client/public/models/anime_medieval_house.glb` + `client/public/videos/calw.mp4`  
 숲: `client/public/models/mango_tree.glb`  
+바닥: `client/public/models/floor_material.glb`  
 다른 지역은 사진·울타리 없이 지역 비석(스텔라) 마커를 사용합니다.
