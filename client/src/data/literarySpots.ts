@@ -23,6 +23,8 @@ export interface LiterarySpot {
   model?: string
   /** Target world height for `model` (meters-ish world units). */
   modelHeight?: number
+  /** Local offset so a wide landmark sits behind the arrival point. */
+  modelOffset?: [number, number, number]
   summary: string
   placeRelation: string
   /** YouTube embed URL (optional secondary player). */
@@ -205,8 +207,8 @@ export const literarySpots: LiterarySpot[] = [
     author: '빅토르 위고',
     year: '1831',
     place: '시테섬 노트르담 대성당',
-    model: '/models/eiffel_tower.glb',
-    modelHeight: 7.5,
+    model: '/models/notre_dame_de_paris.glb',
+    modelHeight: 8.2,
     summary:
       '철거 위기의 대성당을 지키기 위해 집필된 작품으로, 15세기 파리를 배경으로 종지기 콰지모도가 집시 여인 에스메랄다를 지키기 위해 비극적 운명에 맞서는 이야기.',
     placeRelation:
@@ -295,6 +297,9 @@ export const literarySpots: LiterarySpot[] = [
     author: '하인리히 하이네',
     year: '1827',
     place: '라인강 협곡 절벽',
+    model: '/models/cliff_face_v2.glb',
+    modelHeight: 5.4,
+    modelOffset: [-1.2, 0, -5.2],
     summary:
       '물살이 거센 라인강 132m 절벽 위에서 황금 머릿결을 빗으며 노래하는 요정 로렐라이의 선율에 뱃사공이 홀려 암초에 난파되는 비극적 낭만주의 서정시.',
     placeRelation:
@@ -342,6 +347,8 @@ export const literarySpots: LiterarySpot[] = [
     author: '요한 볼프강 폰 괴테',
     year: '1808',
     place: '라이프치히 아우어바흐 켈러',
+    model: '/models/low-poly_medieval_tavern.glb',
+    modelHeight: 5,
     summary:
       '지하 술집 아우어바흐 켈러를 배경으로, 학문에 한계를 느낀 파우스트 박사가 악마 메피스토펠레스와 계약을 맺고 욕망과 구원 사이에서 갈등하는 비극.',
     placeRelation:
@@ -364,6 +371,8 @@ export const literarySpots: LiterarySpot[] = [
     author: '그림 형제',
     year: '1819',
     place: '브레멘 시청 옆 음악대 동상',
+    model: '/models/hamburger_stadtmusikanten.glb',
+    modelHeight: 4.4,
     summary:
       '버림받을 위기에 처한 당나귀, 개, 고양이, 수탉이 자유로운 음악가를 꿈꾸며 길을 떠났다가 힘을 합쳐 도둑들을 쫓아내는 희망의 우화.',
     placeRelation:

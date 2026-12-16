@@ -174,7 +174,9 @@ export function LandmarkStandee({ spot, highlighted, onSelect }: LandmarkStandee
       >
         {hasModel && spot.model ? (
           <Suspense fallback={null}>
-            <LandmarkModelVisual url={spot.model} targetHeight={modelHeight} />
+            <group position={spot.modelOffset ?? [0, 0, 0]}>
+              <LandmarkModelVisual url={spot.model} targetHeight={modelHeight} />
+            </group>
           </Suspense>
         ) : (
           <RegionStele accent={spot.costumeColor} highlighted={highlighted} />
@@ -186,5 +188,8 @@ export function LandmarkStandee({ spot, highlighted, onSelect }: LandmarkStandee
   )
 }
 
-useGLTF.preload('/models/eiffel_tower.glb')
+useGLTF.preload('/models/notre_dame_de_paris.glb')
 useGLTF.preload('/models/anime_medieval_house.glb')
+useGLTF.preload('/models/cliff_face_v2.glb')
+useGLTF.preload('/models/low-poly_medieval_tavern.glb')
+useGLTF.preload('/models/hamburger_stadtmusikanten.glb')
