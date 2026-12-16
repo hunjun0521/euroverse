@@ -42,15 +42,78 @@ export interface LiterarySpot {
 
 /** Two dreamy bridges spanning the Rhine. */
 export const RIVER_BRIDGE_ZS = [-12, 12] as const
-export const BRIDGE_HALF_Z = 2.3
-export const BRIDGE_WALK_Y = 0.72
+/** Walkable deck half-width, inside the railings. */
+export const BRIDGE_HALF_Z = 0.92
+export const BRIDGE_HALF_X = 6.55
+/** Peak deck height of the fitted arch. */
+export const BRIDGE_WALK_Y = 1.88
+
+/**
+ * Deck height sampled from the placed bridge mesh, from the west end toward the crown.
+ * Values are mirrored for the east half.
+ */
+const BRIDGE_DECK_PROFILE: ReadonlyArray<readonly [number, number]> = [
+  [-6.6, 0.02],
+  [-6.0, 0.05],
+  [-5.4, 0.05],
+  [-4.8, 0.43],
+  [-4.2, 0.99],
+  [-3.6, 1.18],
+  [-3.0, 1.37],
+  [-2.4, 1.53],
+  [-1.8, 1.67],
+  [-1.2, 1.8],
+  [-0.6, 1.84],
+  [0, 1.88],
+]
+
+export function nearestBridgeZ(z: number) {
+  let best: number = RIVER_BRIDGE_ZS[0]
+  let bestDist = Infinity
+  for (const bz of RIVER_BRIDGE_ZS) {
+    const d = Math.abs(z - bz)
+    if (d < bestDist) {
+      bestDist = d
+      best = bz
+    }
+  }
+  return best
+}
 
 export function isOnBridge(x: number, z: number) {
-  return Math.abs(x) < 7 && RIVER_BRIDGE_ZS.some((bz) => Math.abs(z - bz) < BRIDGE_HALF_Z)
+  return Math.abs(x) <= BRIDGE_HALF_X && RIVER_BRIDGE_ZS.some((bz) => Math.abs(z - bz) <= BRIDGE_HALF_Z)
 }
 
 export function isRiverCrossing(z: number) {
-  return RIVER_BRIDGE_ZS.some((bz) => Math.abs(z - bz) < BRIDGE_HALF_Z + 0.15)
+  return RIVER_BRIDGE_ZS.some((bz) => Math.abs(z - bz) < BRIDGE_HALF_Z + 0.2)
+}
+
+/** Keep a walker on the deck while the river is underfoot. */
+export function clampToBridgeDeck(x: number, z: number) {
+  if (Math.abs(x) > BRIDGE_HALF_X + 0.35) return z
+  const bz = nearestBridgeZ(z)
+  if (Math.abs(z - bz) > BRIDGE_HALF_Z + 0.55) return z
+  return Math.min(bz + BRIDGE_HALF_Z, Math.max(bz - BRIDGE_HALF_Z, z))
+}
+
+export function getBridgeDeckY(x: number) {
+  const ax = Math.min(Math.abs(x), BRIDGE_HALF_X)
+  const sampleX = -ax
+  for (let i = 1; i < BRIDGE_DECK_PROFILE.length; i++) {
+    const [x0, y0] = BRIDGE_DECK_PROFILE[i - 1]
+    const [x1, y1] = BRIDGE_DECK_PROFILE[i]
+    if (sampleX <= x1) {
+      const t = (sampleX - x0) / (x1 - x0)
+      return y0 + (y1 - y0) * t
+    }
+  }
+  return BRIDGE_WALK_Y
+}
+
+export function getWalkHeight(x: number, z: number) {
+  const ground = Math.max(0, getTerrainHeight(x, z))
+  if (!isOnBridge(x, z)) return ground
+  return Math.max(ground, getBridgeDeckY(x))
 }
 
 /** Compact literary continent (~80 × 60). */

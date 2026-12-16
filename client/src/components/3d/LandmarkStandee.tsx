@@ -10,34 +10,6 @@ interface LandmarkStandeeProps {
   onSelect?: (id: string) => void
 }
 
-/** Soft ground ring + path lamps — no fences/railings. */
-function PedestalGarden({ radius = 2.6 }: { radius?: number }) {
-  return (
-    <group>
-      <mesh position={[0, 0.12, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[radius - 0.15, radius + 0.2, 48]} />
-        <meshStandardMaterial color="#cfc0a6" roughness={0.95} />
-      </mesh>
-      {[0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2].map((a, i) => {
-        const x = Math.cos(a) * (radius + 0.85)
-        const z = Math.sin(a) * (radius + 0.85)
-        return (
-          <group key={`pl-${i}`} position={[x, 0, z]}>
-            <mesh position={[0, 0.55, 0]} castShadow>
-              <cylinderGeometry args={[0.05, 0.07, 1.1, 8]} />
-              <meshStandardMaterial color="#5c5040" metalness={0.2} roughness={0.7} />
-            </mesh>
-            <mesh position={[0, 1.15, 0]}>
-              <sphereGeometry args={[0.11, 8, 8]} />
-              <meshStandardMaterial color="#f0d9a0" emissive="#e8c36a" emissiveIntensity={0.7} />
-            </mesh>
-          </group>
-        )
-      })}
-    </group>
-  )
-}
-
 function LandmarkLabels({
   spot,
   contentTop,
@@ -82,15 +54,19 @@ function LandmarkLabels({
   )
 }
 
-function LandmarkModelVisual({
-  url,
-  targetHeight,
-  pedestalY,
-}: {
-  url: string
-  targetHeight: number
-  pedestalY: number
-}) {
+/** Bounds in the parent group's space, so landmark placement stays on the spot. */
+function boundsInParent(object: THREE.Object3D) {
+  object.updateMatrixWorld(true)
+  const box = new THREE.Box3().setFromObject(object)
+  const parent = object.parent
+  if (parent) {
+    parent.updateMatrixWorld(true)
+    box.applyMatrix4(parent.matrixWorld.clone().invert())
+  }
+  return box
+}
+
+function LandmarkModelVisual({ url, targetHeight }: { url: string; targetHeight: number }) {
   const { scene } = useGLTF(url)
   const prepared = useMemo(() => {
     const root = scene.clone(true)
@@ -110,24 +86,24 @@ function LandmarkModelVisual({
     prepared.scale.setScalar(1)
     prepared.updateMatrixWorld(true)
 
-    const box = new THREE.Box3().setFromObject(prepared)
+    const box = boundsInParent(prepared)
     const size = box.getSize(new THREE.Vector3())
     const height = Math.max(size.y, 0.001)
     const scale = targetHeight / height
     prepared.scale.setScalar(scale)
     prepared.updateMatrixWorld(true)
 
-    const fitted = new THREE.Box3().setFromObject(prepared)
+    const fitted = boundsInParent(prepared)
     const center = fitted.getCenter(new THREE.Vector3())
     prepared.position.x -= center.x
     prepared.position.z -= center.z
-    prepared.position.y += pedestalY - fitted.min.y
-  }, [prepared, targetHeight, pedestalY])
+    prepared.position.y += -fitted.min.y
+  }, [prepared, targetHeight])
 
   return <primitive object={prepared} />
 }
 
-/** Abstract marker for regions without a GLB — no photos. */
+/** Stone marker for regions that have no building model. */
 function RegionStele({
   accent,
   highlighted,
@@ -136,27 +112,27 @@ function RegionStele({
   highlighted: boolean
 }) {
   return (
-    <group position={[0, 0.35, 0]}>
+    <group>
       <mesh position={[0, 1.35, 0]} castShadow>
         <boxGeometry args={[0.85, 2.7, 0.28]} />
         <meshStandardMaterial
           color="#d9c7a3"
           roughness={0.72}
-          metalness={0.12}
+          metalness={0.08}
           emissive={highlighted ? '#ffe6b0' : '#000000'}
           emissiveIntensity={highlighted ? 0.18 : 0}
         />
       </mesh>
       <mesh position={[0, 2.85, 0]} castShadow>
         <boxGeometry args={[1.05, 0.18, 0.36]} />
-        <meshStandardMaterial color="#b08d57" metalness={0.55} roughness={0.35} />
+        <meshStandardMaterial color="#cfc0a6" metalness={0.08} roughness={0.7} />
       </mesh>
       <mesh position={[0, 1.55, 0.16]}>
         <boxGeometry args={[0.42, 0.42, 0.04]} />
         <meshStandardMaterial
           color={accent}
-          metalness={0.4}
-          roughness={0.4}
+          metalness={0.2}
+          roughness={0.5}
           emissive={accent}
           emissiveIntensity={highlighted ? 0.35 : 0.12}
         />
@@ -167,55 +143,17 @@ function RegionStele({
 
 export function LandmarkStandee({ spot, highlighted, onSelect }: LandmarkStandeeProps) {
   const group = useRef<THREE.Group>(null)
-  const glow = useRef<THREE.Mesh>(null)
-  const halo = useRef<THREE.PointLight>(null)
   const groundY = getTerrainHeight(spot.position[0], spot.position[2])
   const hasModel = Boolean(spot.model)
   const modelHeight = spot.modelHeight ?? 7.5
-  const steleTop = 0.35 + 2.9
-  const contentTop = hasModel ? 0.35 + modelHeight : steleTop
-  const pedestalRadius = hasModel ? 3.1 : 2.6
+  const contentTop = hasModel ? modelHeight : 3.05
 
-  const goldMat = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        color: '#c9a45c',
-        metalness: 0.85,
-        roughness: 0.28,
-        emissive: '#8a6a30',
-        emissiveIntensity: 0.15,
-      }),
-    [],
-  )
-
-  useFrame((state, delta) => {
+  useFrame((_, delta) => {
     if (!group.current) return
-    const t = state.clock.elapsedTime
-    const bob = hasModel ? 0.02 : 0.05
-    const targetY = groundY + (highlighted ? 0.45 : 0)
-    const targetScale = highlighted ? 1.08 : 1
-    group.current.position.y = THREE.MathUtils.lerp(
-      group.current.position.y,
-      targetY + Math.sin(t * 1.3 + spot.position[0]) * bob,
-      1 - Math.exp(-delta * 3),
-    )
+    const targetScale = highlighted ? 1.04 : 1
     const s = THREE.MathUtils.lerp(group.current.scale.x, targetScale, 1 - Math.exp(-delta * 4))
     group.current.scale.setScalar(s)
-
-    if (glow.current) {
-      const mat = glow.current.material as THREE.MeshBasicMaterial
-      mat.opacity = THREE.MathUtils.lerp(mat.opacity, highlighted ? 0.55 : 0.12, 1 - Math.exp(-delta * 4))
-      glow.current.scale.setScalar(
-        THREE.MathUtils.lerp(glow.current.scale.x, highlighted ? 1.45 : 1, 1 - Math.exp(-delta * 3)),
-      )
-    }
-    if (halo.current) {
-      halo.current.intensity = THREE.MathUtils.lerp(
-        halo.current.intensity,
-        highlighted ? 1.6 : 0.15,
-        1 - Math.exp(-delta * 3),
-      )
-    }
+    group.current.position.y = groundY
   })
 
   return (
@@ -234,40 +172,9 @@ export function LandmarkStandee({ spot, highlighted, onSelect }: LandmarkStandee
           document.body.style.cursor = 'auto'
         }}
       >
-        <PedestalGarden radius={pedestalRadius} />
-
-        <mesh position={[0, 0.08, 0]} rotation={[-Math.PI / 2, 0, 0]} material={goldMat} receiveShadow>
-          <circleGeometry args={[hasModel ? 1.45 : 1.2, 48]} />
-        </mesh>
-        <mesh position={[0, 0.18, 0]} material={goldMat} castShadow>
-          <cylinderGeometry args={[hasModel ? 1.15 : 0.98, hasModel ? 1.3 : 1.12, 0.18, 48]} />
-        </mesh>
-        <mesh position={[0, 0.3, 0]} material={goldMat}>
-          <torusGeometry args={[hasModel ? 1.12 : 0.95, 0.045, 12, 48]} />
-        </mesh>
-
-        <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <circleGeometry args={[hasModel ? 1.85 : 1.5, 32]} />
-          <meshBasicMaterial color="#2c2418" transparent opacity={0.18} />
-        </mesh>
-
-        <mesh ref={glow} position={[0, 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[hasModel ? 1.5 : 1.25, hasModel ? 2.05 : 1.7, 48]} />
-          <meshBasicMaterial color="#f0d9a0" transparent opacity={0.12} side={THREE.DoubleSide} />
-        </mesh>
-
-        <pointLight
-          ref={halo}
-          position={[0, hasModel ? 5.2 : 3.2, 1.2]}
-          color="#f0d9a0"
-          intensity={0.15}
-          distance={hasModel ? 18 : 12}
-          decay={2}
-        />
-
         {hasModel && spot.model ? (
-          <Suspense fallback={<RegionStele accent={spot.costumeColor} highlighted={highlighted} />}>
-            <LandmarkModelVisual url={spot.model} targetHeight={modelHeight} pedestalY={0.35} />
+          <Suspense fallback={null}>
+            <LandmarkModelVisual url={spot.model} targetHeight={modelHeight} />
           </Suspense>
         ) : (
           <RegionStele accent={spot.costumeColor} highlighted={highlighted} />

@@ -2,8 +2,8 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import {
-  BRIDGE_WALK_Y,
-  getTerrainHeight,
+  clampToBridgeDeck,
+  getWalkHeight,
   isOnBridge,
   isRiverCrossing,
   literarySpots,
@@ -22,7 +22,7 @@ interface PlayerControllerProps {
 }
 
 export function PlayerController({ onMove, speech = null }: PlayerControllerProps) {
-  const { camera, gl } = useThree()
+  const { camera, gl, scene } = useThree()
   const keys = useRef<Record<string, boolean>>({})
   const target = useRef(new THREE.Vector3(-6, 0, 6))
   const pos = useRef(new THREE.Vector3(-6, 0, 6))
@@ -46,6 +46,9 @@ export function PlayerController({ onMove, speech = null }: PlayerControllerProp
   const clickPoint = useMemo(() => new THREE.Vector3(), [])
   const camPos = useMemo(() => new THREE.Vector3(), [])
   const lookAt = useMemo(() => new THREE.Vector3(), [])
+  const downRay = useMemo(() => new THREE.Raycaster(), [])
+  const downDir = useMemo(() => new THREE.Vector3(0, -1, 0), [])
+  const rayOrigin = useMemo(() => new THREE.Vector3(), [])
 
   const setNearSpotId = useGameStore((s) => s.setNearSpotId)
   const setPlayerPose = useGameStore((s) => s.setPlayerPose)
@@ -120,17 +123,32 @@ export function PlayerController({ onMove, speech = null }: PlayerControllerProp
         -((event.clientY - rect.top) / rect.height) * 2 + 1,
       )
       raycaster.setFromCamera(ndc, camera)
-      if (raycaster.ray.intersectPlane(floorPlane, clickPoint)) {
-        const x = THREE.MathUtils.clamp(clickPoint.x, WORLD_BOUNDS.minX, WORLD_BOUNDS.maxX)
-        const z = THREE.MathUtils.clamp(clickPoint.z, WORLD_BOUNDS.minZ, WORLD_BOUNDS.maxZ)
-        let gx = x
-        if (Math.abs(gx) < 4.5 && !isRiverCrossing(z)) {
-          gx = gx < 0 ? -5.5 : 5.5
-        }
-        target.current.set(gx, 0, z)
-        const id = ++rippleId.current
-        setRipples((r) => [...r, { id, x: gx, z, born: performance.now() }])
+      let deckHit: THREE.Intersection | undefined
+      try {
+        const decks: THREE.Object3D[] = []
+        scene.traverse((obj) => {
+          if (obj.userData.bridgeDeck) decks.push(obj)
+        })
+        deckHit = decks.length ? raycaster.intersectObjects(decks, false)[0] : undefined
+      } catch {
+        deckHit = undefined
       }
+      if (deckHit) {
+        clickPoint.copy(deckHit.point)
+      } else if (!raycaster.ray.intersectPlane(floorPlane, clickPoint)) {
+        return
+      }
+      const x = THREE.MathUtils.clamp(clickPoint.x, WORLD_BOUNDS.minX, WORLD_BOUNDS.maxX)
+      const z = THREE.MathUtils.clamp(clickPoint.z, WORLD_BOUNDS.minZ, WORLD_BOUNDS.maxZ)
+      let gx = x
+      let gz = z
+      if (Math.abs(gx) < 4.5 && !isRiverCrossing(gz)) {
+        gx = gx < 0 ? -5.5 : 5.5
+      }
+      gz = clampToBridgeDeck(gx, gz)
+      target.current.set(gx, 0, gz)
+      const id = ++rippleId.current
+      setRipples((r) => [...r, { id, x: gx, z: gz, born: performance.now() }])
     }
 
     const onWheel = (event: WheelEvent) => {
@@ -150,15 +168,16 @@ export function PlayerController({ onMove, speech = null }: PlayerControllerProp
       el.removeEventListener('pointercancel', onUp)
       el.removeEventListener('wheel', onWheel)
     }
-  }, [archiveSpotId, camera, floorPlane, gl, raycaster, clickPoint])
+  }, [archiveSpotId, camera, floorPlane, gl, raycaster, clickPoint, scene])
 
   useFrame((_, delta) => {
     if (teleportRequest && teleportRequest.id !== lastTeleportId.current) {
       lastTeleportId.current = teleportRequest.id
       const tx = THREE.MathUtils.clamp(teleportRequest.x, WORLD_BOUNDS.minX, WORLD_BOUNDS.maxX)
       const tz = THREE.MathUtils.clamp(teleportRequest.z, WORLD_BOUNDS.minZ, WORLD_BOUNDS.maxZ)
-      target.current.set(tx, 0, tz)
-      pos.current.set(tx, 0, tz)
+      const cz = clampToBridgeDeck(tx, tz)
+      target.current.set(tx, 0, cz)
+      pos.current.set(tx, getWalkHeight(tx, cz), cz)
       clearTeleportRequest()
     }
 
@@ -180,13 +199,31 @@ export function PlayerController({ onMove, speech = null }: PlayerControllerProp
       if (Math.abs(target.current.x) < 4.5 && !isRiverCrossing(target.current.z)) {
         target.current.x = target.current.x < 0 ? -5.5 : 5.5
       }
+      target.current.z = clampToBridgeDeck(target.current.x, target.current.z)
     }
 
     const damp = 1 - Math.exp(-delta * 3.4)
     pos.current.x = THREE.MathUtils.lerp(pos.current.x, target.current.x, damp)
     pos.current.z = THREE.MathUtils.lerp(pos.current.z, target.current.z, damp)
-    const groundY = Math.max(0, getTerrainHeight(pos.current.x, pos.current.z))
-    pos.current.y = isOnBridge(pos.current.x, pos.current.z) ? BRIDGE_WALK_Y : groundY
+    pos.current.z = clampToBridgeDeck(pos.current.x, pos.current.z)
+
+    let walkY = getWalkHeight(pos.current.x, pos.current.z)
+    if (isOnBridge(pos.current.x, pos.current.z)) {
+      try {
+        const decks: THREE.Object3D[] = []
+        scene.traverse((obj) => {
+          if (obj.userData.bridgeDeck) decks.push(obj)
+        })
+        rayOrigin.set(pos.current.x, walkY + 4, pos.current.z)
+        downRay.set(rayOrigin, downDir)
+        downRay.far = 8
+        const hit = decks.length ? downRay.intersectObjects(decks, false)[0] : undefined
+        if (hit && Number.isFinite(hit.point.y)) walkY = Math.max(walkY, hit.point.y)
+      } catch {
+        // Keep the sampled arch height if a deck raycast fails.
+      }
+    }
+    pos.current.y = THREE.MathUtils.lerp(pos.current.y, walkY, 1 - Math.exp(-delta * 8))
 
     const dx = target.current.x - pos.current.x
     const dz = target.current.z - pos.current.z

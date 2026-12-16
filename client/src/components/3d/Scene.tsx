@@ -1,7 +1,7 @@
 import { Canvas } from '@react-three/fiber'
 import { useMemo } from 'react'
 import * as THREE from 'three'
-import { BRIDGE_WALK_Y, getTerrainHeight, isOnBridge, literarySpots } from '../../data/literarySpots'
+import { getWalkHeight, literarySpots } from '../../data/literarySpots'
 import { useGameStore } from '../../store/gameStore'
 import { Avatar } from './Avatar'
 import { LandmarkStandee } from './LandmarkStandee'
@@ -67,7 +67,7 @@ export function Scene({ onMove }: SceneProps) {
       ))}
       <PlayerController onMove={onMove} speech={localSpeech} />
       {Object.values(remotePlayers).map((p) => {
-        const y = isOnBridge(p.x, p.z) ? BRIDGE_WALK_Y : Math.max(0, getTerrainHeight(p.x, p.z))
+        const y = getWalkHeight(p.x, p.z)
         const pos = new THREE.Vector3(p.x, y, p.z)
         return (
           <Avatar

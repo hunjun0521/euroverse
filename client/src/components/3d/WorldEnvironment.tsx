@@ -1,8 +1,12 @@
 import { Clone, ContactShadows, Sparkles, useAnimations, useGLTF } from '@react-three/drei'
+import { useFrame } from '@react-three/fiber'
 import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing'
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { getTerrainHeight, literarySpots, RIVER_BRIDGE_ZS } from '../../data/literarySpots'
+
+const FOLIAGE_COLORS = ['#2d6a4f', '#386641', '#40916c'] as const
+const TRUNK_COLOR = '#5c4033'
 
 function seeded(i: number) {
   const x = Math.sin(i * 127.1 + 311.7) * 43758.5453
@@ -76,29 +80,63 @@ function TerrainHills() {
 
 useGLTF.preload('/models/floor_material.glb')
 
+function makeWaterNoise() {
+  const size = 128
+  const canvas = document.createElement('canvas')
+  canvas.width = size
+  canvas.height = size
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return null
+  const image = ctx.createImageData(size, size)
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const n =
+        Math.sin(x * 0.21 + y * 0.07) * 0.5 +
+        Math.sin(x * 0.05 - y * 0.18) * 0.35 +
+        Math.sin((x + y) * 0.11) * 0.15
+      const v = Math.floor(118 + n * 110)
+      const i = (y * size + x) * 4
+      image.data[i] = v
+      image.data[i + 1] = v
+      image.data[i + 2] = v
+      image.data[i + 3] = 255
+    }
+  }
+  ctx.putImageData(image, 0, 0)
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.wrapS = THREE.RepeatWrapping
+  tex.wrapT = THREE.RepeatWrapping
+  tex.repeat.set(3.5, 9)
+  tex.needsUpdate = true
+  return tex
+}
+
 function RhineRiver() {
   const wrap = useRef<THREE.Group>(null)
   const { scene, animations } = useGLTF('/models/water_animation.glb')
+  const waveMap = useMemo(() => makeWaterNoise(), [])
   const cloned = useMemo(() => {
     const root = scene.clone(true)
     root.traverse((obj) => {
       const mesh = obj as THREE.Mesh
-      if (mesh.isMesh) {
-        mesh.receiveShadow = true
-        const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
-        for (const mat of mats) {
-          const std = mat as THREE.MeshStandardMaterial
-          if (std) {
-            std.transparent = true
-            std.opacity = Math.min(std.opacity || 1, 0.92)
-            std.depthWrite = false
-            std.side = THREE.DoubleSide
-          }
-        }
-      }
+      if (!mesh.isMesh) return
+      mesh.receiveShadow = true
+      mesh.material = new THREE.MeshStandardMaterial({
+        color: '#3882a6',
+        emissive: '#1e5f7d',
+        emissiveIntensity: 0.22,
+        metalness: 0.15,
+        roughness: 0.25,
+        transparent: true,
+        opacity: 0.92,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        roughnessMap: waveMap,
+        emissiveMap: waveMap,
+      })
     })
     return root
-  }, [scene])
+  }, [scene, waveMap])
   const { actions, names } = useAnimations(animations, wrap)
 
   useEffect(() => {
@@ -109,12 +147,22 @@ function RhineRiver() {
     }
   }, [actions, names])
 
+  useFrame((_, delta) => {
+    if (!waveMap) return
+    waveMap.offset.x = (waveMap.offset.x + delta * 0.035) % 1
+    waveMap.offset.y = (waveMap.offset.y + delta * 0.02) % 1
+  })
+
   useLayoutEffect(() => {
     if (!wrap.current) return
+    // Measure the unscaled mesh. A parent scale from a previous fit must not
+    // shrink this box, or a second layout pass would leave the river at full size.
+    wrap.current.scale.set(1, 1, 1)
+    wrap.current.position.set(0, 0, 0)
     cloned.position.set(0, 0, 0)
     cloned.rotation.set(0, 0, 0)
     cloned.scale.setScalar(1)
-    cloned.updateMatrixWorld(true)
+    wrap.current.updateMatrixWorld(true)
     const box = new THREE.Box3().setFromObject(cloned)
     const size = box.getSize(new THREE.Vector3())
     const center = box.getCenter(new THREE.Vector3())
@@ -142,16 +190,29 @@ function RhineRiver() {
   )
 }
 
+function boundsInParent(object: THREE.Object3D) {
+  object.updateMatrixWorld(true)
+  const box = new THREE.Box3().setFromObject(object)
+  const parent = object.parent
+  if (parent) {
+    parent.updateMatrixWorld(true)
+    box.applyMatrix4(parent.matrixWorld.clone().invert())
+  }
+  return box
+}
+
 function DreamyBridge({ z }: { z: number }) {
   const { scene } = useGLTF('/models/dreamy_bridge.glb')
   const prepared = useMemo(() => {
     const root = scene.clone(true)
     root.traverse((obj) => {
       const mesh = obj as THREE.Mesh
-      if (mesh.isMesh) {
-        mesh.castShadow = true
-        mesh.receiveShadow = true
-      }
+      if (!mesh.isMesh) return
+      mesh.castShadow = true
+      mesh.receiveShadow = true
+      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
+      const isDeck = mats.some((mat) => (mat?.name ?? '').includes('13_'))
+      mesh.userData.bridgeDeck = isDeck
     })
     return root
   }, [scene])
@@ -162,18 +223,18 @@ function DreamyBridge({ z }: { z: number }) {
     prepared.scale.setScalar(1)
     prepared.updateMatrixWorld(true)
 
-    let box = new THREE.Box3().setFromObject(prepared)
+    let box = boundsInParent(prepared)
     let size = box.getSize(new THREE.Vector3())
     if (size.z > size.x) prepared.rotation.y = Math.PI / 2
     prepared.updateMatrixWorld(true)
 
-    box = new THREE.Box3().setFromObject(prepared)
+    box = boundsInParent(prepared)
     size = box.getSize(new THREE.Vector3())
     const span = 15.2
     prepared.scale.setScalar(span / Math.max(size.x, 0.001))
     prepared.updateMatrixWorld(true)
 
-    box = new THREE.Box3().setFromObject(prepared)
+    box = boundsInParent(prepared)
     size = box.getSize(new THREE.Vector3())
     const center = box.getCenter(new THREE.Vector3())
     prepared.position.x -= center.x
@@ -181,7 +242,7 @@ function DreamyBridge({ z }: { z: number }) {
     // Seat piers in the water and keep the deck near walking height.
     prepared.position.y += -0.38 - box.min.y
     prepared.updateMatrixWorld(true)
-    box = new THREE.Box3().setFromObject(prepared)
+    box = boundsInParent(prepared)
     const deckGuess = box.min.y + box.getSize(new THREE.Vector3()).y * 0.42
     prepared.position.y += 0.72 - deckGuess
   }, [prepared])
@@ -206,27 +267,35 @@ function RiverBridges() {
 function MangoTrees() {
   const { scene } = useGLTF('/models/mango_tree.glb')
 
-  const prepared = useMemo(() => {
-    const root = scene.clone(true)
-    root.traverse((obj) => {
-      const mesh = obj as THREE.Mesh
-      if (mesh.isMesh) {
+  const variants = useMemo(() => {
+    return FOLIAGE_COLORS.map((foliage) => {
+      const root = scene.clone(true)
+      root.traverse((obj) => {
+        const mesh = obj as THREE.Mesh
+        if (!mesh.isMesh) return
         mesh.castShadow = true
         mesh.receiveShadow = true
-      }
+        const label = `${mesh.name} ${obj.parent?.name ?? ''}`.toLowerCase()
+        const isLeaf = /leaf|leaves|foliage|crown/.test(label)
+        mesh.material = new THREE.MeshStandardMaterial({
+          color: isLeaf ? foliage : TRUNK_COLOR,
+          roughness: 0.85,
+          metalness: 0.05,
+        })
+      })
+      root.updateMatrixWorld(true)
+      const box = new THREE.Box3().setFromObject(root)
+      const size = box.getSize(new THREE.Vector3())
+      const height = Math.max(size.y, 0.001)
+      const normalize = 4.2 / height
+      root.scale.setScalar(normalize)
+      root.updateMatrixWorld(true)
+      const fitted = new THREE.Box3().setFromObject(root)
+      root.position.y -= fitted.min.y
+      root.position.x -= (fitted.min.x + fitted.max.x) * 0.5
+      root.position.z -= (fitted.min.z + fitted.max.z) * 0.5
+      return root
     })
-    root.updateMatrixWorld(true)
-    const box = new THREE.Box3().setFromObject(root)
-    const size = box.getSize(new THREE.Vector3())
-    const height = Math.max(size.y, 0.001)
-    const normalize = 4.2 / height
-    root.scale.setScalar(normalize)
-    root.updateMatrixWorld(true)
-    const fitted = new THREE.Box3().setFromObject(root)
-    root.position.y -= fitted.min.y
-    root.position.x -= (fitted.min.x + fitted.max.x) * 0.5
-    root.position.z -= (fitted.min.z + fitted.max.z) * 0.5
-    return root
   }, [scene])
 
   const placements = useMemo(() => {
@@ -258,7 +327,7 @@ function MangoTrees() {
     <group>
       {placements.map((p, i) => (
         <group key={i} position={[p.x, p.y, p.z]} rotation={[0, p.rot, 0]} scale={p.s}>
-          <Clone object={prepared} />
+          <Clone object={variants[i % variants.length]} />
         </group>
       ))}
     </group>
@@ -413,7 +482,7 @@ export function WorldEnvironment() {
   return (
     <>
       <color attach="background" args={['#f4efe6']} />
-      <fogExp2 attach="fog" args={['#f4efe6', 0.018]} />
+      <fogExp2 attach="fog" args={['#e7f0f4', 0.007]} />
 
       <ambientLight intensity={0.5} color="#fff6e8" />
       <directionalLight
@@ -444,7 +513,13 @@ export function WorldEnvironment() {
         fallback={
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.18, 0]}>
             <planeGeometry args={[11, 62]} />
-            <meshStandardMaterial color="#8fb8c9" roughness={0.2} metalness={0.25} />
+            <meshStandardMaterial
+              color="#3882a6"
+              emissive="#1e5f7d"
+              emissiveIntensity={0.22}
+              roughness={0.25}
+              metalness={0.15}
+            />
           </mesh>
         }
       >
@@ -489,7 +564,7 @@ export function WorldEnvironment() {
       />
 
       <EffectComposer multisampling={0}>
-        <Bloom intensity={0.22} luminanceThreshold={0.88} luminanceSmoothing={0.35} mipmapBlur />
+        <Bloom intensity={0.12} luminanceThreshold={0.92} luminanceSmoothing={0.4} mipmapBlur />
         <Vignette eskil={false} offset={0.16} darkness={0.32} />
       </EffectComposer>
     </>
