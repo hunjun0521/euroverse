@@ -1,6 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
+import { boundFor, pushOutOfLandmarks } from '../../data/landmarkBounds'
 import {
   clampToBridgeDeck,
   getWalkHeight,
@@ -28,8 +29,6 @@ export function PlayerController({ onMove, speech = null }: PlayerControllerProp
   const pos = useRef(new THREE.Vector3(-6, 0, 6))
   const rotY = useRef(0)
   const lastTeleportId = useRef(0)
-  const poseTick = useRef(0)
-
   // Orbit camera state
   const yaw = useRef(0.35)
   const pitch = useRef(0.48)
@@ -146,6 +145,9 @@ export function PlayerController({ onMove, speech = null }: PlayerControllerProp
         gx = gx < 0 ? -5.5 : 5.5
       }
       gz = clampToBridgeDeck(gx, gz)
+      const clearedClick = pushOutOfLandmarks(gx, gz)
+      gx = clearedClick.x
+      gz = clearedClick.z
       target.current.set(gx, 0, gz)
       const id = ++rippleId.current
       setRipples((r) => [...r, { id, x: gx, z: gz, born: performance.now() }])
@@ -176,8 +178,9 @@ export function PlayerController({ onMove, speech = null }: PlayerControllerProp
       const tx = THREE.MathUtils.clamp(teleportRequest.x, WORLD_BOUNDS.minX, WORLD_BOUNDS.maxX)
       const tz = THREE.MathUtils.clamp(teleportRequest.z, WORLD_BOUNDS.minZ, WORLD_BOUNDS.maxZ)
       const cz = clampToBridgeDeck(tx, tz)
-      target.current.set(tx, 0, cz)
-      pos.current.set(tx, getWalkHeight(tx, cz), cz)
+      const cleared = pushOutOfLandmarks(tx, cz)
+      target.current.set(cleared.x, 0, cleared.z)
+      pos.current.set(cleared.x, getWalkHeight(cleared.x, cleared.z), cleared.z)
       clearTeleportRequest()
     }
 
@@ -200,12 +203,18 @@ export function PlayerController({ onMove, speech = null }: PlayerControllerProp
         target.current.x = target.current.x < 0 ? -5.5 : 5.5
       }
       target.current.z = clampToBridgeDeck(target.current.x, target.current.z)
+      const clearedTarget = pushOutOfLandmarks(target.current.x, target.current.z)
+      target.current.x = clearedTarget.x
+      target.current.z = clearedTarget.z
     }
 
     const damp = 1 - Math.exp(-delta * 3.4)
     pos.current.x = THREE.MathUtils.lerp(pos.current.x, target.current.x, damp)
     pos.current.z = THREE.MathUtils.lerp(pos.current.z, target.current.z, damp)
     pos.current.z = clampToBridgeDeck(pos.current.x, pos.current.z)
+    const clearedPos = pushOutOfLandmarks(pos.current.x, pos.current.z)
+    pos.current.x = clearedPos.x
+    pos.current.z = clearedPos.z
 
     let walkY = getWalkHeight(pos.current.x, pos.current.z)
     if (isOnBridge(pos.current.x, pos.current.z)) {
@@ -256,19 +265,17 @@ export function PlayerController({ onMove, speech = null }: PlayerControllerProp
     let nearest: string | null = null
     let best = Infinity
     for (const spot of literarySpots) {
-      const d = Math.hypot(pos.current.x - spot.position[0], pos.current.z - spot.position[2])
-      if (d < spot.radius && d < best) {
+      const bound = boundFor(spot)
+      const d = Math.hypot(pos.current.x - bound.x, pos.current.z - bound.z)
+      const reach = Math.max(spot.radius, bound.radius + 2.2)
+      if (d < reach && d < best) {
         best = d
         nearest = spot.id
       }
     }
     setNearSpotId(nearest)
 
-    poseTick.current += delta
-    if (poseTick.current > 0.05) {
-      poseTick.current = 0
-      setPlayerPose({ x: pos.current.x, z: pos.current.z, rotY: rotY.current })
-    }
+    setPlayerPose({ x: pos.current.x, z: pos.current.z, rotY: rotY.current })
     onMove?.({ x: pos.current.x, z: pos.current.z, rotY: rotY.current })
   })
 

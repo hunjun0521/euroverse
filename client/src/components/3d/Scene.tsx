@@ -6,6 +6,7 @@ import { useGameStore } from '../../store/gameStore'
 import { Avatar } from './Avatar'
 import { LandmarkStandee } from './LandmarkStandee'
 import { PlayerController } from './PlayerController'
+import { SpotProximityGlow } from './SpotProximityGlow'
 import { WorldEnvironment } from './WorldEnvironment'
 
 interface SceneProps {
@@ -57,6 +58,7 @@ export function Scene({ onMove }: SceneProps) {
       style={{ width: '100vw', height: '100vh', touchAction: 'none' }}
     >
       <WorldEnvironment />
+      <SpotProximityGlow />
       {literarySpots.map((spot) => (
         <LandmarkStandee
           key={spot.id}

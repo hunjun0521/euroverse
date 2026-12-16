@@ -1,8 +1,11 @@
 import { Text, useGLTF } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
-import { Suspense, useLayoutEffect, useMemo, useRef } from 'react'
+import { Suspense, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
+import { setLandmarkBound } from '../../data/landmarkBounds'
 import { getTerrainHeight, type LiterarySpot } from '../../data/literarySpots'
+
+const FOOTPRINT_LIMIT = 15
 
 interface LandmarkStandeeProps {
   spot: LiterarySpot
@@ -12,41 +15,43 @@ interface LandmarkStandeeProps {
 
 function LandmarkLabels({
   spot,
-  contentTop,
+  labelY,
 }: {
   spot: LiterarySpot
-  contentTop: number
+  labelY: number
 }) {
   return (
     <>
       <Text
-        position={[0, contentTop + 0.72, 0]}
-        fontSize={0.42}
+        position={[0, labelY + 0.38, 0]}
+        fontSize={0.48}
         color="#b08d57"
         anchorX="center"
         anchorY="middle"
-        outlineWidth={0.014}
+        outlineWidth={0.03}
         outlineColor="#f4efe6"
       >
         {String(spot.regionNumber)}
       </Text>
       <Text
-        position={[0, contentTop + 0.38, 0]}
-        fontSize={0.3}
+        position={[0, labelY, 0]}
+        fontSize={0.36}
         color="#2c2418"
         anchorX="center"
         anchorY="middle"
-        outlineWidth={0.012}
+        outlineWidth={0.028}
         outlineColor="#f4efe6"
       >
         {spot.name}
       </Text>
       <Text
-        position={[0, contentTop + 0.1, 0]}
-        fontSize={0.15}
+        position={[0, labelY - 0.32, 0]}
+        fontSize={0.18}
         color="#7a6848"
         anchorX="center"
         anchorY="middle"
+        outlineWidth={0.016}
+        outlineColor="#f4efe6"
       >
         {spot.workTitle}
       </Text>
@@ -66,8 +71,18 @@ function boundsInParent(object: THREE.Object3D) {
   return box
 }
 
-function LandmarkModelVisual({ url, targetHeight }: { url: string; targetHeight: number }) {
+function LandmarkModelVisual({
+  url,
+  targetHeight,
+  onFitted,
+}: {
+  url: string
+  targetHeight: number
+  onFitted?: (fit: { height: number; radius: number }) => void
+}) {
   const { scene } = useGLTF(url)
+  const fittedCb = useRef(onFitted)
+  fittedCb.current = onFitted
   const prepared = useMemo(() => {
     const root = scene.clone(true)
     root.traverse((obj) => {
@@ -89,15 +104,29 @@ function LandmarkModelVisual({ url, targetHeight }: { url: string; targetHeight:
     const box = boundsInParent(prepared)
     const size = box.getSize(new THREE.Vector3())
     const height = Math.max(size.y, 0.001)
-    const scale = targetHeight / height
-    prepared.scale.setScalar(scale)
+    prepared.scale.setScalar(targetHeight / height)
     prepared.updateMatrixWorld(true)
 
     const fitted = boundsInParent(prepared)
-    const center = fitted.getCenter(new THREE.Vector3())
+    const fittedSize = fitted.getSize(new THREE.Vector3())
+    const footprint = Math.max(fittedSize.x, fittedSize.z)
+    if (footprint > FOOTPRINT_LIMIT) {
+      prepared.scale.multiplyScalar(FOOTPRINT_LIMIT / footprint)
+      prepared.updateMatrixWorld(true)
+    }
+
+    const grounded = boundsInParent(prepared)
+    const center = grounded.getCenter(new THREE.Vector3())
     prepared.position.x -= center.x
     prepared.position.z -= center.z
-    prepared.position.y += -fitted.min.y
+    prepared.position.y += -grounded.min.y
+    prepared.updateMatrixWorld(true)
+    const placed = boundsInParent(prepared)
+    const placedSize = placed.getSize(new THREE.Vector3())
+    fittedCb.current?.({
+      height: placed.max.y,
+      radius: Math.hypot(placedSize.x, placedSize.z) * 0.5,
+    })
   }, [prepared, targetHeight])
 
   return <primitive object={prepared} />
@@ -143,15 +172,26 @@ function RegionStele({
 
 export function LandmarkStandee({ spot, highlighted, onSelect }: LandmarkStandeeProps) {
   const group = useRef<THREE.Group>(null)
+  const models = useRef<THREE.Group>(null)
   const groundY = getTerrainHeight(spot.position[0], spot.position[2])
   const companions = spot.companions ?? []
   const hasModel = Boolean(spot.model) || companions.length > 0
-  const modelHeight = Math.max(
-    spot.model ? (spot.modelHeight ?? 7.5) : 0,
-    ...companions.map((item) => item.modelHeight),
-    hasModel ? 0 : 7.5,
-  )
-  const contentTop = hasModel ? modelHeight : 3.05
+  const [labelY, setLabelY] = useState((spot.modelHeight ?? 4) + 1.5)
+  const fits = useRef<Record<string, { height: number; radius: number }>>({})
+
+  const publishFits = () => {
+    const values = Object.values(fits.current)
+    if (!values.length) return
+    const top = Math.max(...values.map((item) => item.height))
+    const radius = Math.max(...values.map((item) => item.radius), spot.boundRadius)
+    setLabelY(top + 1.5)
+    setLandmarkBound(spot.id, {
+      x: spot.position[0],
+      z: spot.position[2],
+      radius,
+      top,
+    })
+  }
 
   useFrame((_, delta) => {
     if (!group.current) return
@@ -177,28 +217,51 @@ export function LandmarkStandee({ spot, highlighted, onSelect }: LandmarkStandee
           document.body.style.cursor = 'auto'
         }}
       >
-        {hasModel ? (
-          <>
-            {spot.model ? (
-              <Suspense fallback={null}>
-                <group position={spot.modelOffset ?? [0, 0, 0]}>
-                  <LandmarkModelVisual url={spot.model} targetHeight={spot.modelHeight ?? 7.5} />
-                </group>
-              </Suspense>
-            ) : null}
-            {companions.map((item) => (
-              <Suspense key={item.model} fallback={null}>
-                <group position={item.modelOffset}>
-                  <LandmarkModelVisual url={item.model} targetHeight={item.modelHeight} />
-                </group>
-              </Suspense>
-            ))}
-          </>
-        ) : (
-          <RegionStele accent={spot.costumeColor} highlighted={highlighted} />
-        )}
+        <group ref={models}>
+          {hasModel ? (
+            <>
+              {spot.model ? (
+                <Suspense fallback={null}>
+                  <group position={spot.modelOffset ?? [0, 0, 0]}>
+                    <LandmarkModelVisual
+                      url={spot.model}
+                      targetHeight={spot.modelHeight ?? 7.5}
+                      onFitted={(fit) => {
+                        const offset = spot.modelOffset ?? [0, 0, 0]
+                        fits.current[spot.model!] = {
+                          height: fit.height + offset[1],
+                          radius: fit.radius + Math.hypot(offset[0], offset[2]),
+                        }
+                        publishFits()
+                      }}
+                    />
+                  </group>
+                </Suspense>
+              ) : null}
+              {companions.map((item) => (
+                <Suspense key={item.model} fallback={null}>
+                  <group position={item.modelOffset}>
+                    <LandmarkModelVisual
+                      url={item.model}
+                      targetHeight={item.modelHeight}
+                      onFitted={(fit) => {
+                        fits.current[item.model] = {
+                          height: fit.height + item.modelOffset[1],
+                          radius: fit.radius + Math.hypot(item.modelOffset[0], item.modelOffset[2]),
+                        }
+                        publishFits()
+                      }}
+                    />
+                  </group>
+                </Suspense>
+              ))}
+            </>
+          ) : (
+            <RegionStele accent={spot.costumeColor} highlighted={highlighted} />
+          )}
+        </group>
 
-        <LandmarkLabels spot={spot} contentTop={contentTop} />
+        <LandmarkLabels spot={spot} labelY={labelY} />
       </group>
     </group>
   )

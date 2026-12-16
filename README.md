@@ -4,7 +4,7 @@
 
 ## 구성
 
-1. **코어 월드:** floor_material GLB 타일 바닥, water_animation GLB 강, dreamy_bridge GLB 두 개, 랜드마크마다 mango_tree 7그루, SANSA 톤 fog/Bloom/Vignette/Sparkles
+1. **코어 월드:** floor_material GLB 타일 바닥, water_animation GLB 강, dreamy_bridge GLB 두 개, 거점 주변은 비운 mango_tree, 가까이 가면 샴페인 골드 고리와 빛, SANSA 톤 fog/Bloom/Vignette/Sparkles
 2. **랜드마크 & UI:** 파리 노트르담 GLB · 몽트뢰유 탑과 성문 GLB · 마르세유 성 GLB · 알자스 목조 가옥 GLB · 로렐라이 절벽 GLB · 칼프 중세 가옥 GLB · 라이프치히 선술집 GLB · 브레멘 음악대 동상 GLB, 글래스모피즘 HUD·여권·변신 도감·아카이브(지역 영상/YouTube). 시작 화면에서 여행자 3종을 고르고, 거점 감상 후 남·여 스킨으로 변신
 3. **실시간 멀티플레이:** 아바타 위치·캐릭터 외형·근접 채팅 동기화. 로컬/전용 서버는 Express + socket.io, 퍼블리시된 정적 앱은 y-webrtc(P2P)로 동시 접속 지원. `VITE_SOCKET_URL`이 있으면 소켓 우선.
 
@@ -36,7 +36,7 @@ WASD 이동 · 바닥 클릭 이동(금빛 링) · 드래그 시야 회전 · �
 브레멘: `client/public/models/hamburger_stadtmusikanten.glb` + `client/public/videos/브레멘.mp4`  
 영상이 없으면 아카이브에 `큐레이션 영상 준비 중입니다`가 표시됩니다.  
 캐릭터: `client/public/models/characters/` 시작 여행자 3종과 거점 해금 스킨  
-숲: `client/public/models/mango_tree.glb` (지역당 7그루)  
+숲: `client/public/models/mango_tree.glb` (거점 중심 20 안과 강·다리 위에는 심지 않음)  
 바닥: `client/public/models/floor_material.glb`  
 강: `client/public/models/water_animation.glb`  
 다리: `client/public/models/dreamy_bridge.glb` ×2

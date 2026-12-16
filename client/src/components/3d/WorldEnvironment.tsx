@@ -1,8 +1,15 @@
 import { Clone, ContactShadows, Sparkles, useAnimations, useGLTF } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing'
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
+import {
+  boundFor,
+  PROP_CLEARANCE,
+  subscribeLandmarkBounds,
+  TREE_SPACING,
+  TREE_SPOT_CLEARANCE,
+} from '../../data/landmarkBounds'
 import { getTerrainHeight, literarySpots, RIVER_BRIDGE_ZS } from '../../data/literarySpots'
 
 const FOLIAGE_COLORS = ['#2d6a4f', '#386641', '#40916c'] as const
@@ -264,8 +271,20 @@ function RiverBridges() {
   )
 }
 
+function useBoundVersion() {
+  const [version, setVersion] = useState(0)
+  useEffect(() => subscribeLandmarkBounds(() => setVersion((n) => n + 1)), [])
+  return version
+}
+
+function spotClearance(spot: (typeof literarySpots)[number]) {
+  const bound = boundFor(spot)
+  return { bound, clear: bound.radius + PROP_CLEARANCE }
+}
+
 function MangoTrees() {
   const { scene } = useGLTF('/models/mango_tree.glb')
+  const boundVersion = useBoundVersion()
 
   const variants = useMemo(() => {
     return FOLIAGE_COLORS.map((foliage) => {
@@ -300,28 +319,30 @@ function MangoTrees() {
 
   const placements = useMemo(() => {
     const items: { x: number; y: number; z: number; rot: number; s: number }[] = []
-    literarySpots.forEach((spot, si) => {
-      for (let k = 0; k < 7; k++) {
-        const a = (k / 7) * Math.PI * 2 + seeded(si * 17 + k) * 0.35
-        const r = 6.6 + seeded(si * 9 + k * 2.4) * 2.1
-        let x = spot.position[0] + Math.cos(a) * r
-        let z = spot.position[2] + Math.sin(a) * r
-        if (Math.abs(x) < 7.4) {
-          x = spot.position[0] < 0 ? Math.min(x, -8.2) : Math.max(x, 8.2)
-        }
-        x = THREE.MathUtils.clamp(x, -38, 38)
-        z = THREE.MathUtils.clamp(z, -28, 28)
-        items.push({
-          x,
-          y: getTerrainHeight(x, z),
-          z,
-          rot: seeded(si * 3 + k) * Math.PI * 2,
-          s: 0.78 + seeded(si + k * 4.2) * 0.38,
+    let seed = 1
+    for (let gx = -36; gx <= 36; gx += 4.8) {
+      for (let gz = -27; gz <= 27; gz += 4.8) {
+        const x = THREE.MathUtils.clamp(gx + (seeded(seed) - 0.5) * 1.4, -38, 38)
+        const z = THREE.MathUtils.clamp(gz + (seeded(seed + 3) - 0.5) * 1.4, -28, 28)
+        const rot = seeded(seed + 7) * Math.PI * 2
+        const s = 0.78 + seeded(seed + 11) * 0.38
+        seed += 17
+        // Keep the existing river and bridge clearing.
+        if (Math.abs(x) < 7.4) continue
+        if (RIVER_BRIDGE_ZS.some((bz) => Math.abs(z - bz) < 3.4 && Math.abs(x) < 9.2)) continue
+        const tooCloseToSpot = literarySpots.some((spot) => {
+          const bound = boundFor(spot)
+          const toCenter = Math.hypot(x - spot.position[0], z - spot.position[2])
+          const toModel = Math.hypot(x - bound.x, z - bound.z)
+          return toCenter <= TREE_SPOT_CLEARANCE || toModel < bound.radius + PROP_CLEARANCE
         })
+        if (tooCloseToSpot) continue
+        if (items.some((tree) => Math.hypot(tree.x - x, tree.z - z) < TREE_SPACING)) continue
+        items.push({ x, y: getTerrainHeight(x, z), z, rot, s })
       }
-    })
+    }
     return items
-  }, [])
+  }, [boundVersion])
 
   return (
     <group>
@@ -346,74 +367,57 @@ function VillageProps() {
   const lampCount = literarySpots.length * 4
   const benchCount = literarySpots.length * 2
   const flowerCount = literarySpots.length * 10
+  const boundVersion = useBoundVersion()
+
+  const lampSpots = useMemo(() => placeAroundSpots(4, 0.4, 10), [boundVersion])
+  const benchSpots = useMemo(() => placeAroundSpots(2, 1.1, 3), [boundVersion])
+  const flowerSpots = useMemo(() => placeAroundSpots(10, 0.3, 20), [boundVersion])
 
   useLayoutEffect(() => {
     const dummy = new THREE.Object3D()
 
     if (lampRef.current) {
-      let i = 0
-      literarySpots.forEach((spot, si) => {
-        for (let k = 0; k < 4; k++) {
-          const ang = (Math.PI / 2) * k + seeded(si * 10 + k) * 0.2
-          const r = 3.4 + seeded(si + k) * 0.9
-          const x = spot.position[0] + Math.cos(ang) * r
-          const z = spot.position[2] + Math.sin(ang) * r
-          dummy.position.set(x, getTerrainHeight(x, z), z)
-          dummy.rotation.set(0, ang, 0)
-          dummy.scale.set(1, 1, 1)
-          dummy.updateMatrix()
-          lampRef.current!.setMatrixAt(i++, dummy.matrix)
-        }
+      lampSpots.forEach((item, i) => {
+        dummy.position.set(item.x, getTerrainHeight(item.x, item.z), item.z)
+        dummy.rotation.set(0, item.ang, 0)
+        dummy.scale.set(1, 1, 1)
+        dummy.updateMatrix()
+        lampRef.current!.setMatrixAt(i, dummy.matrix)
       })
-      lampRef.current.count = i
+      lampRef.current.count = lampSpots.length
       lampRef.current.instanceMatrix.needsUpdate = true
     }
 
     if (benchRef.current) {
-      let i = 0
-      literarySpots.forEach((spot, si) => {
-        for (let k = 0; k < 2; k++) {
-          const ang = Math.PI * k + 0.6 + seeded(si * 3 + k)
-          const r = 2.6
-          const x = spot.position[0] + Math.cos(ang) * r
-          const z = spot.position[2] + Math.sin(ang) * r
-          dummy.position.set(x, getTerrainHeight(x, z) + 0.2, z)
-          dummy.rotation.set(0, ang + Math.PI / 2, 0)
-          dummy.scale.set(1, 1, 1)
-          dummy.updateMatrix()
-          benchRef.current!.setMatrixAt(i++, dummy.matrix)
-        }
+      benchSpots.forEach((item, i) => {
+        dummy.position.set(item.x, getTerrainHeight(item.x, item.z) + 0.2, item.z)
+        dummy.rotation.set(0, item.ang + Math.PI / 2, 0)
+        dummy.scale.set(1, 1, 1)
+        dummy.updateMatrix()
+        benchRef.current!.setMatrixAt(i, dummy.matrix)
       })
-      benchRef.current.count = i
+      benchRef.current.count = benchSpots.length
       benchRef.current.instanceMatrix.needsUpdate = true
     }
 
     if (flowerRef.current) {
       const color = new THREE.Color()
       const palette = ['#d97b6c', '#e8c36a', '#d4a0c0', '#f0e6d4', '#9bbf7a']
-      let i = 0
-      literarySpots.forEach((spot, si) => {
-        for (let k = 0; k < 10; k++) {
-          const ang = seeded(si * 20 + k) * Math.PI * 2
-          const r = 1.8 + seeded(si * 40 + k) * 2.8
-          const x = spot.position[0] + Math.cos(ang) * r
-          const z = spot.position[2] + Math.sin(ang) * r
-          dummy.position.set(x, getTerrainHeight(x, z) + 0.08, z)
-          dummy.rotation.set(0, ang, 0)
-          const s = 0.55 + seeded(k + si) * 0.55
-          dummy.scale.set(s, s, s)
-          dummy.updateMatrix()
-          flowerRef.current!.setMatrixAt(i, dummy.matrix)
-          color.set(palette[Math.floor(seeded(si * 5 + k) * palette.length)])
-          flowerRef.current!.setColorAt(i, color)
-          i++
-        }
+      flowerSpots.forEach((item, i) => {
+        dummy.position.set(item.x, getTerrainHeight(item.x, item.z) + 0.08, item.z)
+        dummy.rotation.set(0, item.ang, 0)
+        const s = 0.55 + seeded(item.k + item.si) * 0.55
+        dummy.scale.set(s, s, s)
+        dummy.updateMatrix()
+        flowerRef.current!.setMatrixAt(i, dummy.matrix)
+        color.set(palette[Math.floor(seeded(item.si * 5 + item.k) * palette.length)])
+        flowerRef.current!.setColorAt(i, color)
       })
-      flowerRef.current.count = i
+      flowerRef.current.count = flowerSpots.length
       flowerRef.current.instanceMatrix.needsUpdate = true
       if (flowerRef.current.instanceColor) flowerRef.current.instanceColor.needsUpdate = true
     }
-  }, [])
+  }, [lampSpots, benchSpots, flowerSpots])
 
   return (
     <group>
@@ -435,30 +439,51 @@ function VillageProps() {
   )
 }
 
+function placeAroundSpots(count: number, extra: number, seedBase: number) {
+  const items: { x: number; z: number; ang: number; si: number; k: number }[] = []
+  literarySpots.forEach((spot, si) => {
+    const { bound, clear } = spotClearance(spot)
+    for (let k = 0; k < count; k++) {
+      let placed = false
+      for (let attempt = 0; attempt < 8 && !placed; attempt++) {
+        const ang = (Math.PI * 2 * k) / count + seeded(si * seedBase + k + attempt) * 0.35
+        const r = clear + extra + seeded(si + k + attempt * 3) * 1.1
+        const x = bound.x + Math.cos(ang) * r
+        const z = bound.z + Math.sin(ang) * r
+        if (Math.abs(x) < 7.2) continue
+        if (x < -38.5 || x > 38.5 || z < -28.5 || z > 28.5) continue
+        const blocked = literarySpots.some((other) => {
+          const otherBound = boundFor(other)
+          return Math.hypot(x - otherBound.x, z - otherBound.z) < otherBound.radius + PROP_CLEARANCE
+        })
+        if (blocked) continue
+        items.push({ x, z, ang, si, k })
+        placed = true
+      }
+    }
+  })
+  return items
+}
+
 function LampCaps() {
-  // Small emissive spheres atop lamp posts around spots
+  const boundVersion = useBoundVersion()
+  const lamps = useMemo(() => placeAroundSpots(4, 0.4, 10), [boundVersion])
   return (
     <group>
-      {literarySpots.flatMap((spot, si) =>
-        [0, 1, 2, 3].map((k) => {
-          const ang = (Math.PI / 2) * k + seeded(si * 10 + k) * 0.2
-          const r = 3.4 + seeded(si + k) * 0.9
-          const x = spot.position[0] + Math.cos(ang) * r
-          const z = spot.position[2] + Math.sin(ang) * r
-          const y = getTerrainHeight(x, z) + 1.35
-          return (
-            <mesh key={`${spot.id}-lamp-${k}`} position={[x, y, z]}>
-              <sphereGeometry args={[0.16, 8, 8]} />
-              <meshStandardMaterial
-                color="#f0d9a0"
-                emissive="#e8c36a"
-                emissiveIntensity={0.65}
-                roughness={0.4}
-              />
-            </mesh>
-          )
-        }),
-      )}
+      {lamps.map((lamp) => {
+        const y = getTerrainHeight(lamp.x, lamp.z) + 1.35
+        return (
+          <mesh key={`${lamp.si}-lamp-${lamp.k}`} position={[lamp.x, y, lamp.z]}>
+            <sphereGeometry args={[0.16, 8, 8]} />
+            <meshStandardMaterial
+              color="#f0d9a0"
+              emissive="#e8c36a"
+              emissiveIntensity={0.65}
+              roughness={0.4}
+            />
+          </mesh>
+        )
+      })}
     </group>
   )
 }

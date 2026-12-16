@@ -45,6 +45,8 @@ export interface LiterarySpot {
   /** World-space position — France west / Germany east across the Rhine */
   position: [number, number, number]
   radius: number
+  /** Horizontal radius of the placed landmark, used for clearance and collision. */
+  boundRadius: number
   stampLabel: string
   /** Area order number on the literary map (1–8, west→east by region). */
   regionNumber: number
@@ -228,8 +230,9 @@ export const literarySpots: LiterarySpot[] = [
     costumeId: 'notredame_cloak',
     costumeName: COSTUME_CATALOG.notredame_cloak.name,
     costumeColor: COSTUME_CATALOG.notredame_cloak.color,
-    position: [-32, 0, 12],
-    radius: 5.5,
+    position: [-32.1, 0, 10],
+    radius: 9.5,
+    boundRadius: 6.9,
     stampLabel: 'PARIS',
     regionNumber: 1,
   },
@@ -244,12 +247,12 @@ export const literarySpots: LiterarySpot[] = [
     place: '시타델 성곽과 구시가지',
     model: '/models/kickelhahn_tower.glb',
     modelHeight: 7.2,
-    modelOffset: [-2.1, 0, -2.6],
+    modelOffset: [-2.2, 0, -0.4],
     companions: [
       {
         model: '/models/new_castle_door.glb',
         modelHeight: 4.3,
-        modelOffset: [2.3, 0, -1.8],
+        modelOffset: [2.2, 0, 0.4],
       },
     ],
     summary:
@@ -263,8 +266,9 @@ export const literarySpots: LiterarySpot[] = [
     costumeId: 'valjean_hat',
     costumeName: COSTUME_CATALOG.valjean_hat.name,
     costumeColor: COSTUME_CATALOG.valjean_hat.color,
-    position: [-28, 0, -18],
-    radius: 5.5,
+    position: [-30, 0, -21],
+    radius: 8.1,
+    boundRadius: 5.5,
     stampLabel: 'MONTREUIL',
     regionNumber: 2,
   },
@@ -279,7 +283,6 @@ export const literarySpots: LiterarySpot[] = [
     place: '이프 성 & 마르세유 구항구',
     model: '/models/castle.glb',
     modelHeight: 6.2,
-    modelOffset: [0, 0, -2.4],
     summary:
       '억울한 누명으로 섬 감옥 이프 성에 14년간 갇혔던 선원 에드몽 당테스가 탈옥 후 몬테크리스토 백작이 되어 복수를 실행하고 끝내 용서와 희망의 의미를 깨닫는 서사.',
     placeRelation:
@@ -291,8 +294,9 @@ export const literarySpots: LiterarySpot[] = [
     costumeId: 'montecristo_coat',
     costumeName: COSTUME_CATALOG.montecristo_coat.name,
     costumeColor: COSTUME_CATALOG.montecristo_coat.color,
-    position: [-22, 0, 22],
-    radius: 5.5,
+    position: [-18.6, 0, 25.4],
+    radius: 6,
+    boundRadius: 3.4,
     stampLabel: 'MARSEILLE',
     regionNumber: 3,
   },
@@ -307,7 +311,6 @@ export const literarySpots: LiterarySpot[] = [
     place: '스트라스부르 인근 시골 마을 학교',
     model: '/models/medieval_half_timbered_house.glb',
     modelHeight: 5.2,
-    modelOffset: [0, 0, -2.2],
     summary:
       '보불전쟁 패배로 독일령이 된 마을 학교에서 아멜 선생님이 마지막 프랑스어 수업을 진행하며 소년 프란츠에게 모국어와 자유의 소중함을 일깨워주는 이야기.',
     placeRelation:
@@ -319,8 +322,9 @@ export const literarySpots: LiterarySpot[] = [
     costumeId: 'alsace_scarf',
     costumeName: COSTUME_CATALOG.alsace_scarf.name,
     costumeColor: COSTUME_CATALOG.alsace_scarf.color,
-    position: [-10, 0, 2],
+    position: [-18.6, 0, -5.6],
     radius: 6,
+    boundRadius: 3.3,
     stampLabel: 'ALSACE',
     regionNumber: 4,
   },
@@ -335,7 +339,6 @@ export const literarySpots: LiterarySpot[] = [
     place: '라인강 협곡 절벽',
     model: '/models/cliff_face_v2.glb',
     modelHeight: 5.4,
-    modelOffset: [-1.2, 0, -5.2],
     summary:
       '물살이 거센 라인강 132m 절벽 위에서 황금 머릿결을 빗으며 노래하는 요정 로렐라이의 선율에 뱃사공이 홀려 암초에 난파되는 비극적 낭만주의 서정시.',
     placeRelation:
@@ -347,8 +350,9 @@ export const literarySpots: LiterarySpot[] = [
     costumeId: 'lorelei_harp',
     costumeName: COSTUME_CATALOG.lorelei_harp.name,
     costumeColor: COSTUME_CATALOG.lorelei_harp.color,
-    position: [10, 0, -10],
-    radius: 5.5,
+    position: [18.8, 0, -5.7],
+    radius: 10.5,
+    boundRadius: 7.9,
     stampLabel: 'LORELEI',
     regionNumber: 5,
   },
@@ -374,8 +378,9 @@ export const literarySpots: LiterarySpot[] = [
     costumeId: 'abraxas_cape',
     costumeName: COSTUME_CATALOG.abraxas_cape.name,
     costumeColor: COSTUME_CATALOG.abraxas_cape.color,
-    position: [20, 0, 16],
-    radius: 5.5,
+    position: [19, 0, 20.4],
+    radius: 10.6,
+    boundRadius: 8,
     stampLabel: 'CALW',
     regionNumber: 6,
   },
@@ -401,8 +406,9 @@ export const literarySpots: LiterarySpot[] = [
     costumeId: 'faust_robe',
     costumeName: COSTUME_CATALOG.faust_robe.name,
     costumeColor: COSTUME_CATALOG.faust_robe.color,
-    position: [30, 0, -14],
-    radius: 5.5,
+    position: [33, 0, -22.2],
+    radius: 6,
+    boundRadius: 3.2,
     stampLabel: 'LEIPZIG',
     regionNumber: 7,
   },
@@ -428,8 +434,9 @@ export const literarySpots: LiterarySpot[] = [
     costumeId: 'bremen_ears',
     costumeName: COSTUME_CATALOG.bremen_ears.name,
     costumeColor: COSTUME_CATALOG.bremen_ears.color,
-    position: [36, 0, 18],
+    position: [37, 0, 11.2],
     radius: 5.5,
+    boundRadius: 2,
     stampLabel: 'BREMEN',
     regionNumber: 8,
   },
