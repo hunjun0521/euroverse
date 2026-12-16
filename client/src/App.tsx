@@ -1,7 +1,9 @@
 import { useRef } from 'react'
 import { Scene } from './components/3d/Scene'
+import { SceneErrorBoundary } from './components/SceneErrorBoundary'
 import { ChatPanel } from './components/ui/ChatPanel'
 import { HUD } from './components/ui/HUD'
+import { LoadOverlay } from './components/ui/LoadOverlay'
 import { useRealtime } from './hooks/useRealtime'
 
 export default function App() {
@@ -9,16 +11,19 @@ export default function App() {
   const lastSent = useRef(0)
 
   return (
-    <div className="relative h-[100vh] w-[100vw] overflow-hidden">
-      <Scene
-        onMove={(payload) => {
-          const now = performance.now()
-          if (now - lastSent.current > 50) {
-            lastSent.current = now
-            sendMove(payload)
-          }
-        }}
-      />
+    <div className="relative h-[100vh] w-[100vw] overflow-hidden bg-[#f4efe6]">
+      <SceneErrorBoundary>
+        <Scene
+          onMove={(payload) => {
+            const now = performance.now()
+            if (now - lastSent.current > 50) {
+              lastSent.current = now
+              sendMove(payload)
+            }
+          }}
+        />
+      </SceneErrorBoundary>
+      <LoadOverlay />
       <HUD onlineCount={onlineCount} connectionMode={mode} />
       <ChatPanel
         onSend={sendChat}

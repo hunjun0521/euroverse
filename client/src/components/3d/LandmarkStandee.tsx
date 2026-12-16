@@ -1,6 +1,6 @@
 import { Text, useGLTF } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
-import { useLayoutEffect, useMemo, useRef } from 'react'
+import { Suspense, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { getTerrainHeight, type LiterarySpot } from '../../data/literarySpots'
 
@@ -266,7 +266,9 @@ export function LandmarkStandee({ spot, highlighted, onSelect }: LandmarkStandee
         />
 
         {hasModel && spot.model ? (
-          <LandmarkModelVisual url={spot.model} targetHeight={modelHeight} pedestalY={0.35} />
+          <Suspense fallback={<RegionStele accent={spot.costumeColor} highlighted={highlighted} />}>
+            <LandmarkModelVisual url={spot.model} targetHeight={modelHeight} pedestalY={0.35} />
+          </Suspense>
         ) : (
           <RegionStele accent={spot.costumeColor} highlighted={highlighted} />
         )}

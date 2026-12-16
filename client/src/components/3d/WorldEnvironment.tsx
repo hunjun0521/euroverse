@@ -1,6 +1,6 @@
-import { Clone, ContactShadows, Environment, Sparkles, useAnimations, useGLTF } from '@react-three/drei'
+import { Clone, ContactShadows, Sparkles, useAnimations, useGLTF } from '@react-three/drei'
 import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing'
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { getTerrainHeight, literarySpots, RIVER_BRIDGE_ZS } from '../../data/literarySpots'
 
@@ -36,7 +36,11 @@ function TerrainHills() {
     }
     pos.needsUpdate = true
     g.computeVertexNormals()
-    g.computeTangents()
+    try {
+      g.computeTangents()
+    } catch {
+      // Tangents are optional; a failure must not blank the world.
+    }
     return g
   }, [])
 
@@ -86,7 +90,9 @@ function RhineRiver() {
           const std = mat as THREE.MeshStandardMaterial
           if (std) {
             std.transparent = true
+            std.opacity = Math.min(std.opacity || 1, 0.92)
             std.depthWrite = false
+            std.side = THREE.DoubleSide
           }
         }
       }
@@ -425,12 +431,31 @@ export function WorldEnvironment() {
       />
       <hemisphereLight args={['#fff0d8', '#c9b89a', 0.4]} />
 
-      <Environment preset="sunset" environmentIntensity={0.5} />
+      {/* Immediate ground so the canvas is never an empty cream void while GLBs load. */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]} receiveShadow>
+        <planeGeometry args={[92, 68]} />
+        <meshStandardMaterial color="#c4b496" roughness={0.96} />
+      </mesh>
 
-      <TerrainHills />
-      <RhineRiver />
-      <RiverBridges />
-      <MangoTrees />
+      <Suspense fallback={null}>
+        <TerrainHills />
+      </Suspense>
+      <Suspense
+        fallback={
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.18, 0]}>
+            <planeGeometry args={[11, 62]} />
+            <meshStandardMaterial color="#8fb8c9" roughness={0.2} metalness={0.25} />
+          </mesh>
+        }
+      >
+        <RhineRiver />
+      </Suspense>
+      <Suspense fallback={null}>
+        <RiverBridges />
+      </Suspense>
+      <Suspense fallback={null}>
+        <MangoTrees />
+      </Suspense>
       <VillageProps />
       <LampCaps />
       <RegionLabels />
@@ -463,9 +488,9 @@ export function WorldEnvironment() {
         position={[0, 2.5, 0]}
       />
 
-      <EffectComposer multisampling={4}>
-        <Bloom intensity={0.26} luminanceThreshold={0.82} luminanceSmoothing={0.35} mipmapBlur />
-        <Vignette eskil={false} offset={0.16} darkness={0.4} />
+      <EffectComposer multisampling={0}>
+        <Bloom intensity={0.22} luminanceThreshold={0.88} luminanceSmoothing={0.35} mipmapBlur />
+        <Vignette eskil={false} offset={0.16} darkness={0.32} />
       </EffectComposer>
     </>
   )
