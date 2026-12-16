@@ -18,7 +18,13 @@ export function ChatPanel({
 }: ChatPanelProps) {
   const messages = useGameStore((s) => s.chatMessages)
   const nearSpotId = useGameStore((s) => s.nearSpotId)
+  const archiveSpotId = useGameStore((s) => s.archiveSpotId)
+  const wardrobeOpen = useGameStore((s) => s.wardrobeOpen)
+  const passportOpen = useGameStore((s) => s.passportOpen)
+  const minimapExpanded = useGameStore((s) => s.minimapExpanded)
   const [text, setText] = useState('')
+
+  if (archiveSpotId || wardrobeOpen || passportOpen || minimapExpanded) return null
 
   const submit = (e: FormEvent) => {
     e.preventDefault()

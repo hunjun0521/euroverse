@@ -320,25 +320,32 @@ function MangoTrees() {
   const placements = useMemo(() => {
     const items: { x: number; y: number; z: number; rot: number; s: number }[] = []
     let seed = 1
-    for (let gx = -36; gx <= 36; gx += 4.8) {
-      for (let gz = -27; gz <= 27; gz += 4.8) {
-        const x = THREE.MathUtils.clamp(gx + (seeded(seed) - 0.5) * 1.4, -38, 38)
-        const z = THREE.MathUtils.clamp(gz + (seeded(seed + 3) - 0.5) * 1.4, -28, 28)
-        const rot = seeded(seed + 7) * Math.PI * 2
-        const s = 0.78 + seeded(seed + 11) * 0.38
-        seed += 17
-        // Keep the existing river and bridge clearing.
-        if (Math.abs(x) < 7.4) continue
-        if (RIVER_BRIDGE_ZS.some((bz) => Math.abs(z - bz) < 3.4 && Math.abs(x) < 9.2)) continue
-        const tooCloseToSpot = literarySpots.some((spot) => {
-          const bound = boundFor(spot)
-          const toCenter = Math.hypot(x - spot.position[0], z - spot.position[2])
-          const toModel = Math.hypot(x - bound.x, z - bound.z)
-          return toCenter <= TREE_SPOT_CLEARANCE || toModel < bound.radius + PROP_CLEARANCE
-        })
-        if (tooCloseToSpot) continue
-        if (items.some((tree) => Math.hypot(tree.x - x, tree.z - z) < TREE_SPACING)) continue
-        items.push({ x, y: getTerrainHeight(x, z), z, rot, s })
+    const step = 1.65
+    // Three offset passes fill the gaps the coarse grid used to miss, while
+    // landmark, river, and bridge clearances stay in place.
+    for (let pass = 0; pass < 3; pass++) {
+      const originX = -43 + pass * step * 0.34
+      const originZ = -32 + pass * step * 0.28
+      for (let gx = originX; gx <= 43; gx += step) {
+        for (let gz = originZ; gz <= 32; gz += step) {
+          const x = THREE.MathUtils.clamp(gx + (seeded(seed) - 0.5) * 0.9, -43, 43)
+          const z = THREE.MathUtils.clamp(gz + (seeded(seed + 3) - 0.5) * 0.9, -32, 32)
+          const rot = seeded(seed + 7) * Math.PI * 2
+          const s = 0.74 + seeded(seed + 11) * 0.46
+          seed += 17
+          // Keep the existing river and bridge clearing.
+          if (Math.abs(x) < 7.4) continue
+          if (RIVER_BRIDGE_ZS.some((bz) => Math.abs(z - bz) < 3.4 && Math.abs(x) < 9.2)) continue
+          const tooCloseToSpot = literarySpots.some((spot) => {
+            const bound = boundFor(spot)
+            const toCenter = Math.hypot(x - spot.position[0], z - spot.position[2])
+            const toModel = Math.hypot(x - bound.x, z - bound.z)
+            return toCenter <= TREE_SPOT_CLEARANCE || toModel < bound.radius + PROP_CLEARANCE
+          })
+          if (tooCloseToSpot) continue
+          if (items.some((tree) => Math.hypot(tree.x - x, tree.z - z) < TREE_SPACING)) continue
+          items.push({ x, y: getTerrainHeight(x, z), z, rot, s })
+        }
       }
     }
     return items

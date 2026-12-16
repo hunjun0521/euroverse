@@ -51,8 +51,8 @@ export function boundFor(spot: LiterarySpot) {
 
 /** Trees, lamps, and props stay outside the landmark radius plus this margin. */
 export const PROP_CLEARANCE = 6
-export const TREE_SPOT_CLEARANCE = 20
-export const TREE_SPACING = 4
+export const TREE_SPOT_CLEARANCE = 18
+export const TREE_SPACING = 2.05
 export const AVATAR_RADIUS = 0.55
 
 export function pushOutOfLandmarks(x: number, z: number) {

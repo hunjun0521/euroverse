@@ -54,6 +54,44 @@ export const CuratedVideoPlayer = forwardRef<CuratedVideoHandle, CuratedVideoPla
       }
     }, [src])
 
+    useEffect(() => {
+      const video = videoRef.current
+      if (!video || missing) return
+      let cancelled = false
+
+      const syncMuted = () => {
+        if (!cancelled) setMuted(video.muted)
+      }
+      video.addEventListener('volumechange', syncMuted)
+
+      const start = async () => {
+        try {
+          await video.play()
+        } catch (error) {
+          if (cancelled) return
+          const blocked = error instanceof DOMException && error.name === 'NotAllowedError'
+          if (!blocked) {
+            setPlaying(false)
+            return
+          }
+          video.muted = true
+          setMuted(true)
+          try {
+            await video.play()
+          } catch {
+            if (!cancelled) setPlaying(false)
+          }
+        }
+        if (!cancelled) setMuted(video.muted)
+      }
+      void start()
+
+      return () => {
+        cancelled = true
+        video.removeEventListener('volumechange', syncMuted)
+      }
+    }, [src, missing])
+
     const togglePlay = () => {
       const video = videoRef.current
       if (!video || missing) return
@@ -120,10 +158,12 @@ export const CuratedVideoPlayer = forwardRef<CuratedVideoHandle, CuratedVideoPla
               key={src}
               className="h-full w-full"
               src={src}
+              autoPlay
               playsInline
               preload="metadata"
               onPlay={() => setPlaying(true)}
               onPause={() => setPlaying(false)}
+              onVolumeChange={(event) => setMuted(event.currentTarget.muted)}
               onTimeUpdate={(event) => setCurrent(event.currentTarget.currentTime)}
               onLoadedMetadata={(event) => setDuration(event.currentTarget.duration || 0)}
               onEnded={() => {
