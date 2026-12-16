@@ -35,8 +35,10 @@ export interface LiterarySpot {
   placeRelation: string
   /** YouTube embed URL (optional secondary player). */
   videoUrl: string
-  /** Local MP4 under public/ for archive playback. */
-  localVideo?: string
+  /** Local MP4 under public/videos. Missing files show the curation placeholder. */
+  videoSrc: string
+  videoTitle: string
+  curatorNote: string
   costumeId: CostumeId
   costumeName: string
   costumeColor: string
@@ -220,7 +222,9 @@ export const literarySpots: LiterarySpot[] = [
     placeRelation:
       '위고는 중세 고딕 건축의 상징인 노트르담을 소설의 주인공처럼 다루며, 시테섬의 돌과 종소리가 곧 파리의 기억임을 일깨웠다.',
     videoUrl: 'https://www.youtube.com/embed/9bZkp7q19f0',
-    localVideo: '/videos/paris.mp4',
+    videoSrc: '/videos/파리.mp4',
+    videoTitle: '노트르담이 품은 파리',
+    curatorNote: '위고가 대성당을 지키려 쓴 이야기를, 시테섬의 돌과 종소리로 다시 걸어 봅니다.',
     costumeId: 'notredame_cloak',
     costumeName: COSTUME_CATALOG.notredame_cloak.name,
     costumeColor: COSTUME_CATALOG.notredame_cloak.color,
@@ -253,6 +257,9 @@ export const literarySpots: LiterarySpot[] = [
     placeRelation:
       '소설 속 마들렌 시장의 도시는 몽트뢰유쉬르메르를 모델로 했으며, 시타델과 구시가지의 돌길이 장 발장의 두 번째 삶을 떠받친다.',
     videoUrl: 'https://www.youtube.com/embed/aqz-KE-bpKQ',
+    videoSrc: '/videos/몽트뢰유.mp4',
+    videoTitle: '마들렌 시장의 도시',
+    curatorNote: '장 발장이 이름을 숨기고 다시 일어선 몽트뢰유의 성곽과 골목을 따라갑니다.',
     costumeId: 'valjean_hat',
     costumeName: COSTUME_CATALOG.valjean_hat.name,
     costumeColor: COSTUME_CATALOG.valjean_hat.color,
@@ -278,7 +285,9 @@ export const literarySpots: LiterarySpot[] = [
     placeRelation:
       '구항구에서 출항한 당테스의 운명은 바다 위 이프 성에서 꺾였고, 다시 그 바다를 건너 마르세유로 돌아와 복수와 화해를 완성한다.',
     videoUrl: 'https://www.youtube.com/embed/LXb3EKWsInQ',
-    localVideo: '/videos/marseille.mp4',
+    videoSrc: '/videos/마르세유.mp4',
+    videoTitle: '이프 성과 마르세유의 바다',
+    curatorNote: '당테스가 갇혔던 섬과, 복수 뒤에 돌아온 항구의 바람을 함께 봅니다.',
     costumeId: 'montecristo_coat',
     costumeName: COSTUME_CATALOG.montecristo_coat.name,
     costumeColor: COSTUME_CATALOG.montecristo_coat.color,
@@ -304,6 +313,9 @@ export const literarySpots: LiterarySpot[] = [
     placeRelation:
       '알자스는 프랑스와 독일이 맞닿는 국경의 심장이다. 마을의 학교는 언어가 곧 조국임을 가르친 마지막 교실로 남았다.',
     videoUrl: 'https://www.youtube.com/embed/ScMzIvxBSi4',
+    videoSrc: '/videos/알자스.mp4',
+    videoTitle: '마지막 프랑스어 수업',
+    curatorNote: '국경 마을 학교에서 언어가 곧 기억이 되는 마지막 수업을 듣습니다.',
     costumeId: 'alsace_scarf',
     costumeName: COSTUME_CATALOG.alsace_scarf.name,
     costumeColor: COSTUME_CATALOG.alsace_scarf.color,
@@ -329,6 +341,9 @@ export const literarySpots: LiterarySpot[] = [
     placeRelation:
       '《노래의 책》에 실린 로렐라이는 라인 협곡의 실제 절벽을 무대로 삼아, 풍경과 신화가 하나로 물결치는 독일 낭만주의의 관문이다.',
     videoUrl: 'https://www.youtube.com/embed/jNQXAC9IVRw',
+    videoSrc: '/videos/로렐라이.mp4',
+    videoTitle: '라인 절벽의 노래',
+    curatorNote: '하이네의 시가 머문 로렐라이 절벽과 라인의 물살을 바라봅니다.',
     costumeId: 'lorelei_harp',
     costumeName: COSTUME_CATALOG.lorelei_harp.name,
     costumeColor: COSTUME_CATALOG.lorelei_harp.color,
@@ -351,7 +366,9 @@ export const literarySpots: LiterarySpot[] = [
     placeRelation:
       '나골트강이 흐르는 칼프와 인근 신학교는 헤세 문학의 원형이다. 다리 위의 풍경은 억압에서 자아로 건너가는 통로처럼 읽힌다.',
     videoUrl: 'https://www.youtube.com/embed/M7lc1UVf-VE',
-    localVideo: '/videos/calw.mp4',
+    videoSrc: '/videos/칼프.mp4',
+    videoTitle: '칼프의 다리와 헤세의 길',
+    curatorNote: '나골트강 다리 위에서 억압과 자아 사이를 건너는 헤세의 풍경을 읽습니다.',
     model: '/models/anime_medieval_house.glb',
     modelHeight: 5.2,
     costumeId: 'abraxas_cape',
@@ -378,7 +395,9 @@ export const literarySpots: LiterarySpot[] = [
     placeRelation:
       '아우어바흐 켈러는 괴테가 학생 시절 드나들던 실재 장소이자, 파우스트가 메피스토와 함께 들어서는 소설 속 지하 무대이다.',
     videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
-    localVideo: '/videos/leipzig.mp4',
+    videoSrc: '/videos/라이프치히.mp4',
+    videoTitle: '아우어바흐 켈러의 파우스트',
+    curatorNote: '괴테가 드나들던 지하 술집에서 파우스트와 메피스토의 계약을 따라갑니다.',
     costumeId: 'faust_robe',
     costumeName: COSTUME_CATALOG.faust_robe.name,
     costumeColor: COSTUME_CATALOG.faust_robe.color,
@@ -403,7 +422,9 @@ export const literarySpots: LiterarySpot[] = [
     placeRelation:
       '시청 앞 동상은 동화가 도시 한복판에 서 있는 증거다. 브레멘으로 향하던 네 동물의 여정은 연대와 새 삶의 상징이 되었다.',
     videoUrl: 'https://www.youtube.com/embed/kJQP7kiw5Fk',
-    localVideo: '/videos/bremen.mp4',
+    videoSrc: '/videos/브레멘.mp4',
+    videoTitle: '브레멘 음악대의 동상',
+    curatorNote: '시청 앞 동상 앞에서 네 동물이 함께 길을 떠난 우화를 다시 만납니다.',
     costumeId: 'bremen_ears',
     costumeName: COSTUME_CATALOG.bremen_ears.name,
     costumeColor: COSTUME_CATALOG.bremen_ears.color,

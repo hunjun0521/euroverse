@@ -26,14 +26,15 @@ WASD 이동 · 바닥 클릭 이동(금빛 링) · 드래그 시야 회전 · �
 
 ## 랜드마크 모델 · 영상
 
-파리: `client/public/models/notre_dame_de_paris.glb` + `client/public/videos/paris.mp4`  
-몽트뢰유쉬르메르: `client/public/models/kickelhahn_tower.glb` + `client/public/models/new_castle_door.glb`  
-마르세유: `client/public/models/castle.glb` + `client/public/videos/marseille.mp4`  
-알자스: `client/public/models/medieval_half_timbered_house.glb`  
-로렐라이: `client/public/models/cliff_face_v2.glb`  
-칼프: `client/public/models/anime_medieval_house.glb` + `client/public/videos/calw.mp4`  
-라이프치히: `client/public/models/low-poly_medieval_tavern.glb` + `client/public/videos/leipzig.mp4`  
-브레멘: `client/public/models/hamburger_stadtmusikanten.glb` + `client/public/videos/bremen.mp4`  
+파리: `client/public/models/notre_dame_de_paris.glb` + `client/public/videos/파리.mp4`  
+몽트뢰유쉬르메르: `client/public/models/kickelhahn_tower.glb` + `client/public/models/new_castle_door.glb` · 영상 `client/public/videos/몽트뢰유.mp4`  
+마르세유: `client/public/models/castle.glb` + `client/public/videos/마르세유.mp4`  
+알자스: `client/public/models/medieval_half_timbered_house.glb` · 영상 `client/public/videos/알자스.mp4`  
+로렐라이: `client/public/models/cliff_face_v2.glb` · 영상 `client/public/videos/로렐라이.mp4`  
+칼프: `client/public/models/anime_medieval_house.glb` + `client/public/videos/칼프.mp4`  
+라이프치히: `client/public/models/low-poly_medieval_tavern.glb` + `client/public/videos/라이프치히.mp4`  
+브레멘: `client/public/models/hamburger_stadtmusikanten.glb` + `client/public/videos/브레멘.mp4`  
+영상이 없으면 아카이브에 `큐레이션 영상 준비 중입니다`가 표시됩니다.  
 캐릭터: `client/public/models/characters/` 시작 여행자 3종과 거점 해금 스킨  
 숲: `client/public/models/mango_tree.glb` (지역당 7그루)  
 바닥: `client/public/models/floor_material.glb`  

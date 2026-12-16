@@ -5,7 +5,6 @@ import {
   STARTER_IDS,
   charactersForSpot,
   isCharacterId,
-  preferredUnlock,
   type CharacterId,
   type StarterId,
 } from '../data/characters'
@@ -136,17 +135,15 @@ export const useGameStore = create<GameState>()(
         set({ teleportRequest: { x, z, id: Date.now() }, minimapExpanded: false }),
       clearTeleportRequest: () => set({ teleportRequest: null }),
       unlockSpotRewards: (spotId) => {
-        const { unlockedStamps, unlockedCharacters, starterCharacter } = get()
+        const { unlockedStamps, unlockedCharacters } = get()
         const rewards = charactersForSpot(spotId)
         const nextStamps = unlockedStamps.includes(spotId)
           ? unlockedStamps
           : [...unlockedStamps, spotId]
         const nextCharacters = uniqueCharacters([...unlockedCharacters, ...STARTER_IDS, ...rewards])
-        const preferred = preferredUnlock(spotId, starterCharacter)
         set({
           unlockedStamps: nextStamps,
           unlockedCharacters: nextCharacters,
-          equippedCharacter: preferred ?? get().equippedCharacter,
         })
       },
       equipCharacter: (id) => {
