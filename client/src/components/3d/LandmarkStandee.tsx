@@ -144,8 +144,13 @@ function RegionStele({
 export function LandmarkStandee({ spot, highlighted, onSelect }: LandmarkStandeeProps) {
   const group = useRef<THREE.Group>(null)
   const groundY = getTerrainHeight(spot.position[0], spot.position[2])
-  const hasModel = Boolean(spot.model)
-  const modelHeight = spot.modelHeight ?? 7.5
+  const companions = spot.companions ?? []
+  const hasModel = Boolean(spot.model) || companions.length > 0
+  const modelHeight = Math.max(
+    spot.model ? (spot.modelHeight ?? 7.5) : 0,
+    ...companions.map((item) => item.modelHeight),
+    hasModel ? 0 : 7.5,
+  )
   const contentTop = hasModel ? modelHeight : 3.05
 
   useFrame((_, delta) => {
@@ -172,12 +177,23 @@ export function LandmarkStandee({ spot, highlighted, onSelect }: LandmarkStandee
           document.body.style.cursor = 'auto'
         }}
       >
-        {hasModel && spot.model ? (
-          <Suspense fallback={null}>
-            <group position={spot.modelOffset ?? [0, 0, 0]}>
-              <LandmarkModelVisual url={spot.model} targetHeight={modelHeight} />
-            </group>
-          </Suspense>
+        {hasModel ? (
+          <>
+            {spot.model ? (
+              <Suspense fallback={null}>
+                <group position={spot.modelOffset ?? [0, 0, 0]}>
+                  <LandmarkModelVisual url={spot.model} targetHeight={spot.modelHeight ?? 7.5} />
+                </group>
+              </Suspense>
+            ) : null}
+            {companions.map((item) => (
+              <Suspense key={item.model} fallback={null}>
+                <group position={item.modelOffset}>
+                  <LandmarkModelVisual url={item.model} targetHeight={item.modelHeight} />
+                </group>
+              </Suspense>
+            ))}
+          </>
         ) : (
           <RegionStele accent={spot.costumeColor} highlighted={highlighted} />
         )}
@@ -193,3 +209,7 @@ useGLTF.preload('/models/anime_medieval_house.glb')
 useGLTF.preload('/models/cliff_face_v2.glb')
 useGLTF.preload('/models/low-poly_medieval_tavern.glb')
 useGLTF.preload('/models/hamburger_stadtmusikanten.glb')
+useGLTF.preload('/models/castle.glb')
+useGLTF.preload('/models/medieval_half_timbered_house.glb')
+useGLTF.preload('/models/kickelhahn_tower.glb')
+useGLTF.preload('/models/new_castle_door.glb')

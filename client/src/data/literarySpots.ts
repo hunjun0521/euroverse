@@ -25,6 +25,12 @@ export interface LiterarySpot {
   modelHeight?: number
   /** Local offset so a wide landmark sits behind the arrival point. */
   modelOffset?: [number, number, number]
+  /** Extra GLB models that share this landmark, such as a gate beside a tower. */
+  companions?: {
+    model: string
+    modelHeight: number
+    modelOffset: [number, number, number]
+  }[]
   summary: string
   placeRelation: string
   /** YouTube embed URL (optional secondary player). */
@@ -231,6 +237,16 @@ export const literarySpots: LiterarySpot[] = [
     author: '빅토르 위고',
     year: '1862',
     place: '시타델 성곽과 구시가지',
+    model: '/models/kickelhahn_tower.glb',
+    modelHeight: 7.2,
+    modelOffset: [-2.1, 0, -2.6],
+    companions: [
+      {
+        model: '/models/new_castle_door.glb',
+        modelHeight: 4.3,
+        modelOffset: [2.3, 0, -1.8],
+      },
+    ],
     summary:
       "미리엘 주교의 자비로 회심한 장 발장이 '마들렌 시장'으로 신분을 숨기고 가난한 마을을 일으키며, 자베르의 추격과 혁명 속에서도 사랑과 인간 구원을 실천하는 이야기.",
     placeRelation:
@@ -253,6 +269,9 @@ export const literarySpots: LiterarySpot[] = [
     author: '알렉상드르 뒤마',
     year: '1844~1846',
     place: '이프 성 & 마르세유 구항구',
+    model: '/models/castle.glb',
+    modelHeight: 6.2,
+    modelOffset: [0, 0, -2.4],
     summary:
       '억울한 누명으로 섬 감옥 이프 성에 14년간 갇혔던 선원 에드몽 당테스가 탈옥 후 몬테크리스토 백작이 되어 복수를 실행하고 끝내 용서와 희망의 의미를 깨닫는 서사.',
     placeRelation:
@@ -275,6 +294,9 @@ export const literarySpots: LiterarySpot[] = [
     author: '알퐁스 도데',
     year: '1873',
     place: '스트라스부르 인근 시골 마을 학교',
+    model: '/models/medieval_half_timbered_house.glb',
+    modelHeight: 5.2,
+    modelOffset: [0, 0, -2.2],
     summary:
       '보불전쟁 패배로 독일령이 된 마을 학교에서 아멜 선생님이 마지막 프랑스어 수업을 진행하며 소년 프란츠에게 모국어와 자유의 소중함을 일깨워주는 이야기.',
     placeRelation:

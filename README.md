@@ -5,7 +5,7 @@
 ## 구성
 
 1. **코어 월드:** floor_material GLB 타일 바닥, water_animation GLB 강, dreamy_bridge GLB 두 개, 랜드마크마다 mango_tree 7그루, SANSA 톤 fog/Bloom/Vignette/Sparkles
-2. **랜드마크 & UI:** 파리 노트르담 GLB · 로렐라이 절벽 GLB · 칼프 중세 가옥 GLB · 라이프치히 선술집 GLB · 브레멘 음악대 동상 GLB · 그 외 지역은 비석 마커(울타리/사진 스탠디 없음), 글래스모피즘 HUD·여권·옷장·아카이브(큐레이션/YouTube), 보상 즉시 착용
+2. **랜드마크 & UI:** 파리 노트르담 GLB · 몽트뢰유 탑과 성문 GLB · 마르세유 성 GLB · 알자스 목조 가옥 GLB · 로렐라이 절벽 GLB · 칼프 중세 가옥 GLB · 라이프치히 선술집 GLB · 브레멘 음악대 동상 GLB, 글래스모피즘 HUD·여권·옷장·아카이브(큐레이션/YouTube), 보상 즉시 착용
 3. **실시간 멀티플레이:** 아바타 위치·의상·근접 채팅 동기화. 로컬/전용 서버는 Express + socket.io, 퍼블리시된 정적 앱은 y-webrtc(P2P)로 동시 접속 지원. `VITE_SOCKET_URL`이 있으면 소켓 우선.
 
 ## 로컬 실행
@@ -27,6 +27,9 @@ WASD 이동 · 바닥 클릭 이동(금빛 링) · 드래그 시야 회전 · �
 ## 랜드마크 모델 · 영상
 
 파리: `client/public/models/notre_dame_de_paris.glb`  
+몽트뢰유쉬르메르: `client/public/models/kickelhahn_tower.glb` + `client/public/models/new_castle_door.glb`  
+마르세유: `client/public/models/castle.glb`  
+알자스: `client/public/models/medieval_half_timbered_house.glb`  
 로렐라이: `client/public/models/cliff_face_v2.glb`  
 칼프: `client/public/models/anime_medieval_house.glb` + `client/public/videos/calw.mp4`  
 라이프치히: `client/public/models/low-poly_medieval_tavern.glb`  
@@ -34,5 +37,4 @@ WASD 이동 · 바닥 클릭 이동(금빛 링) · 드래그 시야 회전 · �
 숲: `client/public/models/mango_tree.glb` (지역당 7그루)  
 바닥: `client/public/models/floor_material.glb`  
 강: `client/public/models/water_animation.glb`  
-다리: `client/public/models/dreamy_bridge.glb` ×2  
-다른 지역은 사진·울타리 없이 지역 비석(스텔라) 마커를 사용합니다.
+다리: `client/public/models/dreamy_bridge.glb` ×2
