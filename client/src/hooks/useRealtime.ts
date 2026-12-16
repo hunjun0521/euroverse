@@ -2,15 +2,15 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { io, Socket } from 'socket.io-client'
 import * as Y from 'yjs'
 import { WebrtcProvider } from 'y-webrtc'
-import { isCharacterId, type CharacterId } from '../data/characters'
+import { CHARACTERS, isCharacterId, type CharacterId } from '../data/characters'
 import { useGameStore, type RemotePlayer } from '../store/gameStore'
 
-const SOCKET_URL = (import.meta.env.VITE_SOCKET_URL as string | undefined)?.trim() || ''
 const ROOM = 'euroverse-literary-metaverse-v1'
 const PROXIMITY = 16
 const STALE_MS = 6000
 
 type ConnectionMode = 'socket' | 'webrtc' | 'local'
+type AnimState = 'Idle' | 'Walk'
 
 type AwarenessPlayer = {
   id: string
@@ -19,6 +19,7 @@ type AwarenessPlayer = {
   z: number
   rotY: number
   character: CharacterId
+  anim: AnimState
   ts: number
 }
 
@@ -32,6 +33,25 @@ type ChatWire = {
   z: number
 }
 
+type WirePlayer = {
+  id?: string
+  nickname?: string
+  name?: string
+  character?: unknown
+  characterModel?: unknown
+  position?: { x?: unknown; y?: unknown; z?: unknown }
+  rotationY?: unknown
+  x?: unknown
+  z?: unknown
+  rotY?: unknown
+  anim?: unknown
+}
+
+function socketUrl() {
+  const fromEnv = (import.meta.env.VITE_SOCKET_URL as string | undefined)?.trim()
+  return fromEnv || window.location.origin
+}
+
 function sessionPeerId() {
   const key = 'euroverse-peer-id'
   let id = sessionStorage.getItem(key)
@@ -42,18 +62,30 @@ function sessionPeerId() {
   return id
 }
 
-function toRemote(p: AwarenessPlayer): RemotePlayer {
+function characterFromWire(raw: WirePlayer): CharacterId {
+  if (isCharacterId(raw.character)) return raw.character
+  const model = typeof raw.characterModel === 'string' ? raw.characterModel : ''
+  const match = Object.values(CHARACTERS).find((item) => item.model === model)
+  return match?.id ?? 'casual_male'
+}
+
+function toRemote(id: string, raw: WirePlayer): RemotePlayer | null {
+  const x = Number(raw.position?.x ?? raw.x)
+  const z = Number(raw.position?.z ?? raw.z)
+  const rotY = Number(raw.rotationY ?? raw.rotY)
+  if (!Number.isFinite(x) || !Number.isFinite(z)) return null
   return {
-    id: p.id,
-    name: p.name,
-    x: p.x,
-    z: p.z,
-    rotY: p.rotY,
-    character: isCharacterId(p.character) ? p.character : 'casual_male',
+    id,
+    name: String(raw.nickname ?? raw.name ?? '여행자').slice(0, 16) || '여행자',
+    x,
+    z,
+    rotY: Number.isFinite(rotY) ? rotY : 0,
+    character: characterFromWire(raw),
+    anim: raw.anim === 'Walk' ? 'Walk' : 'Idle',
   }
 }
 
-export function useRealtime() {
+export function useRealtime(enabled: boolean) {
   const socketRef = useRef<Socket | null>(null)
   const providerRef = useRef<WebrtcProvider | null>(null)
   const docRef = useRef<Y.Doc | null>(null)
@@ -72,6 +104,7 @@ export function useRealtime() {
   const setRemotePlayers = useGameStore((s) => s.setRemotePlayers)
 
   const poseRef = useRef(playerPose)
+  const animRef = useRef<AnimState>('Idle')
   const profileRef = useRef({
     name: playerName,
     character: equippedCharacter,
@@ -94,6 +127,7 @@ export function useRealtime() {
       z: pose.z,
       rotY: pose.rotY,
       character: profile.character,
+      anim: animRef.current,
       ts: Date.now(),
     } satisfies AwarenessPlayer)
   }, [])
@@ -108,8 +142,10 @@ export function useRealtime() {
       const p = state.player as AwarenessPlayer | undefined
       if (!p?.id || p.id === peerIdRef.current) return
       if (now - (p.ts || 0) > STALE_MS) return
+      const remote = toRemote(p.id, p)
+      if (!remote) return
       online += 1
-      next[p.id] = toRemote(p)
+      next[p.id] = remote
     })
     setRemotePlayers(next)
     setOnlineCount(online)
@@ -120,10 +156,7 @@ export function useRealtime() {
     const doc = new Y.Doc()
     docRef.current = doc
     const provider = new WebrtcProvider(ROOM, doc, {
-      signaling: [
-        'wss://signaling.yjs.dev',
-        'wss://y-webrtc-eu.fly.dev',
-      ],
+      signaling: ['wss://signaling.yjs.dev', 'wss://y-webrtc-eu.fly.dev'],
       maxConns: 20,
       filterBcConns: true,
     })
@@ -178,54 +211,68 @@ export function useRealtime() {
   }, [addChatMessage, publishAwareness, syncAwarenessPlayers])
 
   useEffect(() => {
+    if (!enabled) {
+      setConnected(false)
+      setMode('local')
+      setOnlineCount(1)
+      setRemotePlayers({})
+      return
+    }
+
     let cancelled = false
     let cleanupRtc: (() => void) | undefined
     let failTimer: number | undefined
-
-    const preferSocket = Boolean(SOCKET_URL) || import.meta.env.DEV
+    let joined = false
 
     const goRtc = () => {
       if (cancelled || providerRef.current) return
       cleanupRtc = startWebRtc()
     }
 
-    if (!preferSocket) {
-      goRtc()
-      return () => {
-        cancelled = true
-        cleanupRtc?.()
-        setRemotePlayers({})
-        setConnected(false)
-        setMode('local')
-        setOnlineCount(1)
-      }
-    }
-
-    const socket = io(SOCKET_URL || undefined, {
+    const socket = io(socketUrl(), {
       path: '/socket.io',
       transports: ['websocket', 'polling'],
       autoConnect: true,
-      reconnectionAttempts: 4,
-      timeout: 3500,
+      reconnectionAttempts: 3,
+      timeout: 2500,
     })
     socketRef.current = socket
+
+    const joinPayload = () => {
+      const profile = profileRef.current
+      const pose = poseRef.current
+      const character = profile.character
+      return {
+        id: socket.id,
+        nickname: profile.name,
+        character,
+        characterModel: CHARACTERS[character].model,
+        position: { x: pose.x, y: 0, z: pose.z },
+        rotationY: pose.rotY,
+        anim: animRef.current,
+      }
+    }
+
+    const applyRemote = (raw: WirePlayer) => {
+      const id = String(raw.id ?? '')
+      if (!id || id === socket.id) return
+      const remote = toRemote(id, raw)
+      if (!remote) return
+      upsertRemotePlayer(remote)
+      setOnlineCount(1 + Object.keys(useGameStore.getState().remotePlayers).length)
+    }
 
     const onConnect = () => {
       if (cancelled) return
       window.clearTimeout(failTimer)
       setConnected(true)
       setMode('socket')
-      socket.emit('join', {
-        name: profileRef.current.name,
-        character: profileRef.current.character,
-        x: poseRef.current.x,
-        z: poseRef.current.z,
-        rotY: poseRef.current.rotY,
-      })
+      joined = true
+      socket.emit('player:join', joinPayload())
     }
 
     const onFail = () => {
-      if (cancelled || providerRef.current) return
+      if (cancelled || providerRef.current || joined) return
       socket.disconnect()
       socketRef.current = null
       setMode('local')
@@ -235,54 +282,45 @@ export function useRealtime() {
 
     failTimer = window.setTimeout(() => {
       if (!socket.connected) onFail()
-    }, 4000)
+    }, 2800)
 
     socket.on('connect', onConnect)
     socket.on('disconnect', () => {
       if (cancelled) return
       setConnected(false)
-      if (!providerRef.current) onFail()
+      if (!providerRef.current && joined && !socket.active) onFail()
     })
-    socket.on('connect_error', () => {
+    socket.io.on('reconnect_failed', () => {
       if (!socket.connected) onFail()
     })
 
-    socket.on('players:sync', (players: Record<string, unknown>) => {
+    socket.on('players:sync', (players: Record<string, WirePlayer>) => {
       const mapped: Record<string, RemotePlayer> = {}
-      for (const [id, raw] of Object.entries(players)) {
+      for (const [id, raw] of Object.entries(players ?? {})) {
         if (id === socket.id) continue
-        const p = raw as Omit<RemotePlayer, 'id'> & { character?: unknown }
-        mapped[id] = {
-          id,
-          name: p.name,
-          x: p.x,
-          z: p.z,
-          rotY: p.rotY,
-          character: isCharacterId(p.character) ? p.character : 'casual_male',
-        }
+        const remote = toRemote(id, raw)
+        if (remote) mapped[id] = remote
       }
       setRemotePlayers(mapped)
-      setOnlineCount(Object.keys(players).length)
+      setOnlineCount(Object.keys(players ?? {}).length || 1)
     })
 
-    socket.on('player:update', (p: RemotePlayer & { id: string; character?: unknown }) => {
-      if (p.id === socket.id) return
+    socket.on('player:join', (raw: WirePlayer) => applyRemote(raw))
+    socket.on('player:move', (raw: WirePlayer) => applyRemote(raw))
+    socket.on('player:skinChange', (raw: WirePlayer) => {
+      const id = String(raw.id ?? '')
+      if (!id || id === socket.id) return
+      const current = useGameStore.getState().remotePlayers[id]
+      if (!current) return
       upsertRemotePlayer({
-        id: p.id,
-        name: p.name,
-        x: p.x,
-        z: p.z,
-        rotY: p.rotY,
-        character: isCharacterId(p.character) ? p.character : 'casual_male',
+        ...current,
+        character: characterFromWire(raw),
       })
-      setOnlineCount((n) => Math.max(n, Object.keys(useGameStore.getState().remotePlayers).length + 1))
     })
-
     socket.on('player:leave', (id: string) => {
       removeRemotePlayer(id)
       setOnlineCount(1 + Object.keys(useGameStore.getState().remotePlayers).length)
     })
-
     socket.on('chat:message', (msg: ChatWire) => {
       addChatMessage(msg)
     })
@@ -300,6 +338,7 @@ export function useRealtime() {
     }
   }, [
     addChatMessage,
+    enabled,
     removeRemotePlayer,
     setRemotePlayers,
     startWebRtc,
@@ -307,15 +346,34 @@ export function useRealtime() {
   ])
 
   useEffect(() => {
-    socketRef.current?.emit('profile', {
-      name: playerName,
-      character: equippedCharacter,
+    if (!enabled) return
+    const character = equippedCharacter
+    socketRef.current?.emit('player:skinChange', {
+      character,
+      characterModel: CHARACTERS[character].model,
     })
+    if (socketRef.current?.connected) {
+      socketRef.current.emit('player:join', {
+        id: socketRef.current.id,
+        nickname: playerName,
+        character,
+        characterModel: CHARACTERS[character].model,
+        position: { x: poseRef.current.x, y: 0, z: poseRef.current.z },
+        rotationY: poseRef.current.rotY,
+        anim: animRef.current,
+      })
+    }
     publishAwareness()
-  }, [playerName, equippedCharacter, publishAwareness])
+  }, [enabled, playerName, equippedCharacter, publishAwareness])
 
-  const sendMove = useCallback((payload: { x: number; z: number; rotY: number }) => {
-    socketRef.current?.emit('move', payload)
+  const sendMove = useCallback((payload: { x: number; z: number; rotY: number; anim?: AnimState }) => {
+    const anim = payload.anim === 'Walk' ? 'Walk' : 'Idle'
+    animRef.current = anim
+    socketRef.current?.emit('player:move', {
+      position: { x: payload.x, y: 0, z: payload.z },
+      rotationY: payload.rotY,
+      anim,
+    })
     if (providerRef.current) {
       const profile = profileRef.current
       providerRef.current.awareness.setLocalStateField('player', {
@@ -325,6 +383,7 @@ export function useRealtime() {
         z: payload.z,
         rotY: payload.rotY,
         character: profile.character,
+        anim,
         ts: Date.now(),
       } satisfies AwarenessPlayer)
     }
@@ -350,12 +409,13 @@ export function useRealtime() {
         return
       }
 
-      // Local echo + mesh broadcast
       addChatMessage(msg)
       seenChats.current.add(msg.id)
       const doc = docRef.current
       if (doc) {
-        doc.getArray('chats').push([msg])
+        const chats = doc.getArray('chats')
+        chats.push([msg])
+        if (chats.length > 40) chats.delete(0, chats.length - 40)
       }
     },
     [addChatMessage, playerName],

@@ -6,9 +6,11 @@ import { HUD } from './components/ui/HUD'
 import { LoadOverlay } from './components/ui/LoadOverlay'
 import { StartGate } from './components/ui/StartGate'
 import { useRealtime } from './hooks/useRealtime'
+import { useGameStore } from './store/gameStore'
 
 export default function App() {
-  const { connected, sendMove, sendChat, mode, onlineCount } = useRealtime()
+  const journeyStarted = useGameStore((s) => s.journeyStarted)
+  const { connected, sendMove, sendChat, mode, onlineCount } = useRealtime(journeyStarted)
   const lastSent = useRef(0)
 
   return (

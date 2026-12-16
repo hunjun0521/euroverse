@@ -1,22 +1,21 @@
 import { Canvas } from '@react-three/fiber'
 import { useMemo } from 'react'
 import * as THREE from 'three'
-import { getWalkHeight, literarySpots } from '../../data/literarySpots'
+import { literarySpots } from '../../data/literarySpots'
 import { useGameStore } from '../../store/gameStore'
-import { Avatar } from './Avatar'
 import { LandmarkStandee } from './LandmarkStandee'
 import { PlayerController } from './PlayerController'
+import { RemotePlayers } from './RemotePlayers'
 import { SpotProximityGlow } from './SpotProximityGlow'
 import { WorldEnvironment } from './WorldEnvironment'
 
 interface SceneProps {
-  onMove?: (payload: { x: number; z: number; rotY: number }) => void
+  onMove?: (payload: { x: number; z: number; rotY: number; anim: 'Idle' | 'Walk' }) => void
 }
 
 export function Scene({ onMove }: SceneProps) {
   const nearSpotId = useGameStore((s) => s.nearSpotId)
   const openArchive = useGameStore((s) => s.openArchive)
-  const remotePlayers = useGameStore((s) => s.remotePlayers)
   const playerName = useGameStore((s) => s.playerName)
   const messages = useGameStore((s) => s.chatMessages)
 
@@ -68,22 +67,7 @@ export function Scene({ onMove }: SceneProps) {
         />
       ))}
       <PlayerController onMove={onMove} speech={localSpeech} />
-      {Object.values(remotePlayers).map((p) => {
-        const y = getWalkHeight(p.x, p.z)
-        const pos = new THREE.Vector3(p.x, y, p.z)
-        return (
-          <Avatar
-            key={p.id}
-            position={pos}
-            rotationY={p.rotY}
-            targetPosition={pos}
-            targetRotationY={p.rotY}
-            name={p.name}
-            character={p.character}
-            speech={byUserId[p.id] ?? null}
-          />
-        )
-      })}
+      <RemotePlayers speechById={byUserId} />
     </Canvas>
   )
 }

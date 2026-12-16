@@ -14,9 +14,10 @@ export interface AvatarProps {
   targetPosition?: THREE.Vector3
   targetRotationY?: number
   speech?: string | null
+  anim?: 'Idle' | 'Walk'
 }
 
-function CharacterModel({ id }: { id: CharacterId }) {
+function CharacterModel({ id, anim }: { id: CharacterId; anim?: 'Idle' | 'Walk' }) {
   const def = CHARACTERS[id] ?? CHARACTERS.casual_male
   const { scene, animations } = useGLTF(def.model)
   const root = useMemo(() => cloneSkinned(scene) as THREE.Object3D, [scene])
@@ -64,7 +65,7 @@ function CharacterModel({ id }: { id: CharacterId }) {
     }
     const speed = prev.current.distanceTo(world) / Math.max(delta, 1 / 120)
     prev.current.copy(world)
-    const nextWalking = speed > 0.35
+    const nextWalking = anim ? anim === 'Walk' : speed > 0.35
     if (nextWalking === walking.current) return
     walking.current = nextWalking
     const idle = actions.Idle ?? actions.idle
@@ -94,6 +95,7 @@ export function Avatar({
   targetPosition,
   targetRotationY,
   speech = null,
+  anim,
 }: AvatarProps) {
   const group = useRef<THREE.Group>(null)
   const smoothPos = useRef(position.clone())
@@ -124,7 +126,7 @@ export function Avatar({
       </mesh>
 
       <Suspense fallback={null}>
-        <CharacterModel key={id} id={id} />
+        <CharacterModel key={id} id={id} anim={anim} />
       </Suspense>
 
       <Html

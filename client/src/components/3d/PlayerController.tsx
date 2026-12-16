@@ -18,7 +18,7 @@ const MOVE_SPEED = 9
 const KEYS = new Set(['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'])
 
 interface PlayerControllerProps {
-  onMove?: (payload: { x: number; z: number; rotY: number }) => void
+  onMove?: (payload: { x: number; z: number; rotY: number; anim: 'Idle' | 'Walk' }) => void
   speech?: string | null
 }
 
@@ -276,7 +276,13 @@ export function PlayerController({ onMove, speech = null }: PlayerControllerProp
     setNearSpotId(nearest)
 
     setPlayerPose({ x: pos.current.x, z: pos.current.z, rotY: rotY.current })
-    onMove?.({ x: pos.current.x, z: pos.current.z, rotY: rotY.current })
+    const moving = Math.hypot(target.current.x - pos.current.x, target.current.z - pos.current.z) > 0.08
+    onMove?.({
+      x: pos.current.x,
+      z: pos.current.z,
+      rotY: rotY.current,
+      anim: moving ? 'Walk' : 'Idle',
+    })
   })
 
   return (

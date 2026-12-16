@@ -24,6 +24,7 @@ export interface RemotePlayer {
   z: number
   rotY: number
   character: CharacterId
+  anim?: 'Idle' | 'Walk'
 }
 
 export interface PlayerPose {
