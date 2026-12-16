@@ -1,6 +1,14 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { CostumeId } from '../data/literarySpots'
+import {
+  CHARACTERS,
+  STARTER_IDS,
+  charactersForSpot,
+  isCharacterId,
+  preferredUnlock,
+  type CharacterId,
+  type StarterId,
+} from '../data/characters'
 
 export interface ChatMessage {
   id: string
@@ -16,9 +24,7 @@ export interface RemotePlayer {
   x: number
   z: number
   rotY: number
-  costume: CostumeId | null
-  accessory: CostumeId | null
-  hat: CostumeId | null
+  character: CharacterId
 }
 
 export interface PlayerPose {
@@ -35,11 +41,11 @@ export interface TeleportRequest {
 
 interface GameState {
   playerName: string
+  starterCharacter: StarterId
+  equippedCharacter: CharacterId
+  unlockedCharacters: CharacterId[]
+  journeyStarted: boolean
   unlockedStamps: string[]
-  unlockedCostumes: CostumeId[]
-  equippedCloak: CostumeId | null
-  equippedAccessory: CostumeId | null
-  equippedHat: CostumeId | null
   nearSpotId: string | null
   archiveSpotId: string | null
   wardrobeOpen: boolean
@@ -50,6 +56,8 @@ interface GameState {
   chatMessages: ChatMessage[]
   remotePlayers: Record<string, RemotePlayer>
   setPlayerName: (name: string) => void
+  setStarterCharacter: (id: StarterId) => void
+  beginJourney: (name: string, starter: StarterId) => void
   setNearSpotId: (id: string | null) => void
   openArchive: (id: string) => void
   closeArchive: () => void
@@ -59,24 +67,33 @@ interface GameState {
   setPlayerPose: (pose: PlayerPose) => void
   requestTeleport: (x: number, z: number) => void
   clearTeleportRequest: () => void
-  unlockSpotRewards: (spotId: string, costumeId: CostumeId) => void
-  equipCostume: (id: CostumeId) => void
-  unequipSlot: (slot: 'cloak' | 'accessory' | 'hat') => void
+  unlockSpotRewards: (spotId: string) => void
+  equipCharacter: (id: CharacterId) => void
   addChatMessage: (msg: ChatMessage) => void
   setRemotePlayers: (players: Record<string, RemotePlayer>) => void
   upsertRemotePlayer: (player: RemotePlayer) => void
   removeRemotePlayer: (id: string) => void
 }
 
+function uniqueCharacters(ids: CharacterId[]) {
+  return [...new Set(ids)]
+}
+
+function allowedCharacter(id: CharacterId, unlocked: CharacterId[], starter: StarterId) {
+  if (STARTER_IDS.includes(id as StarterId)) return true
+  if (unlocked.includes(id)) return true
+  return id === starter
+}
+
 export const useGameStore = create<GameState>()(
   persist(
     (set, get) => ({
       playerName: '여행자',
+      starterCharacter: 'casual_male',
+      equippedCharacter: 'casual_male',
+      unlockedCharacters: [...STARTER_IDS],
+      journeyStarted: false,
       unlockedStamps: [],
-      unlockedCostumes: [],
-      equippedCloak: null,
-      equippedAccessory: null,
-      equippedHat: null,
       nearSpotId: null,
       archiveSpotId: null,
       wardrobeOpen: false,
@@ -87,6 +104,27 @@ export const useGameStore = create<GameState>()(
       chatMessages: [],
       remotePlayers: {},
       setPlayerName: (name) => set({ playerName: name.slice(0, 16) || '여행자' }),
+      setStarterCharacter: (id) => set({ starterCharacter: id }),
+      beginJourney: (name, starter) => {
+        const { starterCharacter, equippedCharacter, unlockedCharacters, unlockedStamps } = get()
+        const unlocked = uniqueCharacters([
+          ...STARTER_IDS,
+          ...unlockedCharacters.filter(isCharacterId),
+          ...unlockedStamps.flatMap((spotId) => charactersForSpot(spotId)),
+        ])
+        const starterChanged = starter !== starterCharacter
+        const nextEquipped =
+          !starterChanged && allowedCharacter(equippedCharacter, unlocked, starter)
+            ? equippedCharacter
+            : starter
+        set({
+          playerName: name.slice(0, 16) || '여행자',
+          starterCharacter: starter,
+          equippedCharacter: nextEquipped,
+          unlockedCharacters: unlocked,
+          journeyStarted: true,
+        })
+      },
       setNearSpotId: (id) => set({ nearSpotId: id }),
       openArchive: (id) => set({ archiveSpotId: id }),
       closeArchive: () => set({ archiveSpotId: null }),
@@ -97,50 +135,25 @@ export const useGameStore = create<GameState>()(
       requestTeleport: (x, z) =>
         set({ teleportRequest: { x, z, id: Date.now() }, minimapExpanded: false }),
       clearTeleportRequest: () => set({ teleportRequest: null }),
-      unlockSpotRewards: (spotId, costumeId) => {
-        const { unlockedStamps, unlockedCostumes } = get()
+      unlockSpotRewards: (spotId) => {
+        const { unlockedStamps, unlockedCharacters, starterCharacter } = get()
+        const rewards = charactersForSpot(spotId)
         const nextStamps = unlockedStamps.includes(spotId)
           ? unlockedStamps
           : [...unlockedStamps, spotId]
-        const nextCostumes = unlockedCostumes.includes(costumeId)
-          ? unlockedCostumes
-          : [...unlockedCostumes, costumeId]
-
-        const equipPatch: Partial<GameState> = {}
-        if (
-          costumeId.endsWith('_cloak') ||
-          costumeId.endsWith('_coat') ||
-          costumeId.endsWith('_cape') ||
-          costumeId.endsWith('_robe')
-        ) {
-          equipPatch.equippedCloak = costumeId
-        } else if (costumeId.endsWith('_hat') || costumeId.endsWith('_ears')) {
-          equipPatch.equippedHat = costumeId
-        } else {
-          equipPatch.equippedAccessory = costumeId
-        }
-
+        const nextCharacters = uniqueCharacters([...unlockedCharacters, ...STARTER_IDS, ...rewards])
+        const preferred = preferredUnlock(spotId, starterCharacter)
         set({
           unlockedStamps: nextStamps,
-          unlockedCostumes: nextCostumes,
-          ...equipPatch,
+          unlockedCharacters: nextCharacters,
+          equippedCharacter: preferred ?? get().equippedCharacter,
         })
       },
-      equipCostume: (id) => {
-        const { unlockedCostumes } = get()
-        if (!unlockedCostumes.includes(id)) return
-        if (id.endsWith('_cloak') || id.endsWith('_coat') || id.endsWith('_cape') || id.endsWith('_robe')) {
-          set({ equippedCloak: id })
-        } else if (id.endsWith('_hat') || id.endsWith('_ears')) {
-          set({ equippedHat: id })
-        } else {
-          set({ equippedAccessory: id })
-        }
-      },
-      unequipSlot: (slot) => {
-        if (slot === 'cloak') set({ equippedCloak: null })
-        if (slot === 'accessory') set({ equippedAccessory: null })
-        if (slot === 'hat') set({ equippedHat: null })
+      equipCharacter: (id) => {
+        const { unlockedCharacters, starterCharacter } = get()
+        if (!allowedCharacter(id, unlockedCharacters, starterCharacter)) return
+        if (!CHARACTERS[id]) return
+        set({ equippedCharacter: id })
       },
       addChatMessage: (msg) =>
         set({ chatMessages: [...get().chatMessages.slice(-40), msg] }),
@@ -155,14 +168,50 @@ export const useGameStore = create<GameState>()(
     }),
     {
       name: 'euroverse-progress',
+      version: 2,
       partialize: (s) => ({
         playerName: s.playerName,
+        starterCharacter: s.starterCharacter,
+        equippedCharacter: s.equippedCharacter,
+        unlockedCharacters: s.unlockedCharacters,
         unlockedStamps: s.unlockedStamps,
-        unlockedCostumes: s.unlockedCostumes,
-        equippedCloak: s.equippedCloak,
-        equippedAccessory: s.equippedAccessory,
-        equippedHat: s.equippedHat,
       }),
+      migrate: (persisted, version) => {
+        const raw = (persisted ?? {}) as Record<string, unknown>
+        const stamps = Array.isArray(raw.unlockedStamps)
+          ? raw.unlockedStamps.filter((id): id is string => typeof id === 'string')
+          : []
+        if (version < 2) {
+          return {
+            playerName: typeof raw.playerName === 'string' ? raw.playerName : '여행자',
+            starterCharacter: 'casual_male',
+            equippedCharacter: 'casual_male',
+            unlockedCharacters: uniqueCharacters([
+              ...STARTER_IDS,
+              ...stamps.flatMap((spotId) => charactersForSpot(spotId)),
+            ]),
+            unlockedStamps: stamps,
+          }
+        }
+        const starter = STARTER_IDS.includes(raw.starterCharacter as StarterId)
+          ? (raw.starterCharacter as StarterId)
+          : 'casual_male'
+        const unlocked = uniqueCharacters([
+          ...STARTER_IDS,
+          ...(Array.isArray(raw.unlockedCharacters)
+            ? raw.unlockedCharacters.filter(isCharacterId)
+            : []),
+          ...stamps.flatMap((spotId) => charactersForSpot(spotId)),
+        ])
+        const equipped = isCharacterId(raw.equippedCharacter) ? raw.equippedCharacter : starter
+        return {
+          playerName: typeof raw.playerName === 'string' ? raw.playerName : '여행자',
+          starterCharacter: starter,
+          equippedCharacter: allowedCharacter(equipped, unlocked, starter) ? equipped : starter,
+          unlockedCharacters: unlocked,
+          unlockedStamps: stamps,
+        }
+      },
     },
   ),
 )

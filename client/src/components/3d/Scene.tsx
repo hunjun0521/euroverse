@@ -77,9 +77,7 @@ export function Scene({ onMove }: SceneProps) {
             targetPosition={pos}
             targetRotationY={p.rotY}
             name={p.name}
-            cloak={p.costume}
-            accessory={p.accessory}
-            hat={p.hat}
+            character={p.character}
             speech={byUserId[p.id] ?? null}
           />
         )

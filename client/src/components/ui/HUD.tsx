@@ -78,7 +78,7 @@ export function HUD({ onlineCount = 1, connectionMode = 'local' }: HUDProps) {
             onClick={toggleWardrobe}
             className="rounded-full border border-white/50 bg-white/55 px-3 py-1.5 font-serif text-sm text-[#2c2418]"
           >
-            옷장
+            변신 도감
           </button>
         </div>
       </div>

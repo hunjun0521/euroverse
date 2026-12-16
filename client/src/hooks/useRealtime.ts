@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { io, Socket } from 'socket.io-client'
 import * as Y from 'yjs'
 import { WebrtcProvider } from 'y-webrtc'
-import type { CostumeId } from '../data/literarySpots'
+import { isCharacterId, type CharacterId } from '../data/characters'
 import { useGameStore, type RemotePlayer } from '../store/gameStore'
 
 const SOCKET_URL = (import.meta.env.VITE_SOCKET_URL as string | undefined)?.trim() || ''
@@ -18,9 +18,7 @@ type AwarenessPlayer = {
   x: number
   z: number
   rotY: number
-  costume: CostumeId | null
-  accessory: CostumeId | null
-  hat: CostumeId | null
+  character: CharacterId
   ts: number
 }
 
@@ -51,9 +49,7 @@ function toRemote(p: AwarenessPlayer): RemotePlayer {
     x: p.x,
     z: p.z,
     rotY: p.rotY,
-    costume: p.costume,
-    accessory: p.accessory,
-    hat: p.hat,
+    character: isCharacterId(p.character) ? p.character : 'casual_male',
   }
 }
 
@@ -68,9 +64,7 @@ export function useRealtime() {
   const [onlineCount, setOnlineCount] = useState(1)
 
   const playerName = useGameStore((s) => s.playerName)
-  const equippedCloak = useGameStore((s) => s.equippedCloak)
-  const equippedAccessory = useGameStore((s) => s.equippedAccessory)
-  const equippedHat = useGameStore((s) => s.equippedHat)
+  const equippedCharacter = useGameStore((s) => s.equippedCharacter)
   const playerPose = useGameStore((s) => s.playerPose)
   const addChatMessage = useGameStore((s) => s.addChatMessage)
   const upsertRemotePlayer = useGameStore((s) => s.upsertRemotePlayer)
@@ -80,16 +74,12 @@ export function useRealtime() {
   const poseRef = useRef(playerPose)
   const profileRef = useRef({
     name: playerName,
-    costume: equippedCloak,
-    accessory: equippedAccessory,
-    hat: equippedHat,
+    character: equippedCharacter,
   })
   poseRef.current = playerPose
   profileRef.current = {
     name: playerName,
-    costume: equippedCloak,
-    accessory: equippedAccessory,
-    hat: equippedHat,
+    character: equippedCharacter,
   }
 
   const publishAwareness = useCallback(() => {
@@ -103,9 +93,7 @@ export function useRealtime() {
       x: pose.x,
       z: pose.z,
       rotY: pose.rotY,
-      costume: profile.costume,
-      accessory: profile.accessory,
-      hat: profile.hat,
+      character: profile.character,
       ts: Date.now(),
     } satisfies AwarenessPlayer)
   }, [])
@@ -229,9 +217,7 @@ export function useRealtime() {
       setMode('socket')
       socket.emit('join', {
         name: profileRef.current.name,
-        costume: profileRef.current.costume,
-        accessory: profileRef.current.accessory,
-        hat: profileRef.current.hat,
+        character: profileRef.current.character,
         x: poseRef.current.x,
         z: poseRef.current.z,
         rotY: poseRef.current.rotY,
@@ -265,16 +251,30 @@ export function useRealtime() {
       const mapped: Record<string, RemotePlayer> = {}
       for (const [id, raw] of Object.entries(players)) {
         if (id === socket.id) continue
-        const p = raw as Omit<RemotePlayer, 'id'>
-        mapped[id] = { id, ...p }
+        const p = raw as Omit<RemotePlayer, 'id'> & { character?: unknown }
+        mapped[id] = {
+          id,
+          name: p.name,
+          x: p.x,
+          z: p.z,
+          rotY: p.rotY,
+          character: isCharacterId(p.character) ? p.character : 'casual_male',
+        }
       }
       setRemotePlayers(mapped)
       setOnlineCount(Object.keys(players).length)
     })
 
-    socket.on('player:update', (p: RemotePlayer & { id: string }) => {
+    socket.on('player:update', (p: RemotePlayer & { id: string; character?: unknown }) => {
       if (p.id === socket.id) return
-      upsertRemotePlayer(p)
+      upsertRemotePlayer({
+        id: p.id,
+        name: p.name,
+        x: p.x,
+        z: p.z,
+        rotY: p.rotY,
+        character: isCharacterId(p.character) ? p.character : 'casual_male',
+      })
       setOnlineCount((n) => Math.max(n, Object.keys(useGameStore.getState().remotePlayers).length + 1))
     })
 
@@ -309,12 +309,10 @@ export function useRealtime() {
   useEffect(() => {
     socketRef.current?.emit('profile', {
       name: playerName,
-      costume: equippedCloak,
-      accessory: equippedAccessory,
-      hat: equippedHat,
+      character: equippedCharacter,
     })
     publishAwareness()
-  }, [playerName, equippedCloak, equippedAccessory, equippedHat, publishAwareness])
+  }, [playerName, equippedCharacter, publishAwareness])
 
   const sendMove = useCallback((payload: { x: number; z: number; rotY: number }) => {
     socketRef.current?.emit('move', payload)
@@ -326,9 +324,7 @@ export function useRealtime() {
         x: payload.x,
         z: payload.z,
         rotY: payload.rotY,
-        costume: profile.costume,
-        accessory: profile.accessory,
-        hat: profile.hat,
+        character: profile.character,
         ts: Date.now(),
       } satisfies AwarenessPlayer)
     }

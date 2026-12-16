@@ -55,10 +55,10 @@ export function PlayerController({ onMove, speech = null }: PlayerControllerProp
   const teleportRequest = useGameStore((s) => s.teleportRequest)
   const clearTeleportRequest = useGameStore((s) => s.clearTeleportRequest)
   const playerName = useGameStore((s) => s.playerName)
-  const equippedCloak = useGameStore((s) => s.equippedCloak)
-  const equippedAccessory = useGameStore((s) => s.equippedAccessory)
-  const equippedHat = useGameStore((s) => s.equippedHat)
+  const equippedCharacter = useGameStore((s) => s.equippedCharacter)
   const archiveSpotId = useGameStore((s) => s.archiveSpotId)
+  const journeyStarted = useGameStore((s) => s.journeyStarted)
+  const inputLocked = Boolean(archiveSpotId) || !journeyStarted
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -83,7 +83,7 @@ export function PlayerController({ onMove, speech = null }: PlayerControllerProp
     const el = gl.domElement
 
     const onDown = (event: PointerEvent) => {
-      if (archiveSpotId) return
+      if (inputLocked) return
       const targetEl = event.target as HTMLElement
       if (targetEl.closest('[data-ui-root]')) return
       dragging.current = true
@@ -113,7 +113,7 @@ export function PlayerController({ onMove, speech = null }: PlayerControllerProp
       }
 
       // Treat as click-to-move only if it wasn't a drag
-      if (pointerMoved.current || archiveSpotId) return
+      if (pointerMoved.current || inputLocked) return
       const targetEl = event.target as HTMLElement
       if (targetEl.closest('[data-ui-root]')) return
 
@@ -168,7 +168,7 @@ export function PlayerController({ onMove, speech = null }: PlayerControllerProp
       el.removeEventListener('pointercancel', onUp)
       el.removeEventListener('wheel', onWheel)
     }
-  }, [archiveSpotId, camera, floorPlane, gl, raycaster, clickPoint, scene])
+  }, [inputLocked, camera, floorPlane, gl, raycaster, clickPoint, scene])
 
   useFrame((_, delta) => {
     if (teleportRequest && teleportRequest.id !== lastTeleportId.current) {
@@ -181,7 +181,7 @@ export function PlayerController({ onMove, speech = null }: PlayerControllerProp
       clearTeleportRequest()
     }
 
-    if (archiveSpotId) return
+    if (inputLocked) return
 
     const forward = new THREE.Vector3(-Math.sin(yaw.current), 0, -Math.cos(yaw.current))
     const right = new THREE.Vector3(Math.cos(yaw.current), 0, -Math.sin(yaw.current))
@@ -280,9 +280,7 @@ export function PlayerController({ onMove, speech = null }: PlayerControllerProp
         targetPosition={pos.current}
         targetRotationY={rotY.current}
         name={playerName}
-        cloak={equippedCloak}
-        accessory={equippedAccessory}
-        hat={equippedHat}
+        character={equippedCharacter}
         speech={speech}
         isLocal
       />

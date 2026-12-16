@@ -220,6 +220,7 @@ export const literarySpots: LiterarySpot[] = [
     placeRelation:
       '위고는 중세 고딕 건축의 상징인 노트르담을 소설의 주인공처럼 다루며, 시테섬의 돌과 종소리가 곧 파리의 기억임을 일깨웠다.',
     videoUrl: 'https://www.youtube.com/embed/9bZkp7q19f0',
+    localVideo: '/videos/paris.mp4',
     costumeId: 'notredame_cloak',
     costumeName: COSTUME_CATALOG.notredame_cloak.name,
     costumeColor: COSTUME_CATALOG.notredame_cloak.color,
@@ -277,6 +278,7 @@ export const literarySpots: LiterarySpot[] = [
     placeRelation:
       '구항구에서 출항한 당테스의 운명은 바다 위 이프 성에서 꺾였고, 다시 그 바다를 건너 마르세유로 돌아와 복수와 화해를 완성한다.',
     videoUrl: 'https://www.youtube.com/embed/LXb3EKWsInQ',
+    localVideo: '/videos/marseille.mp4',
     costumeId: 'montecristo_coat',
     costumeName: COSTUME_CATALOG.montecristo_coat.name,
     costumeColor: COSTUME_CATALOG.montecristo_coat.color,
@@ -376,6 +378,7 @@ export const literarySpots: LiterarySpot[] = [
     placeRelation:
       '아우어바흐 켈러는 괴테가 학생 시절 드나들던 실재 장소이자, 파우스트가 메피스토와 함께 들어서는 소설 속 지하 무대이다.',
     videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
+    localVideo: '/videos/leipzig.mp4',
     costumeId: 'faust_robe',
     costumeName: COSTUME_CATALOG.faust_robe.name,
     costumeColor: COSTUME_CATALOG.faust_robe.color,
@@ -400,6 +403,7 @@ export const literarySpots: LiterarySpot[] = [
     placeRelation:
       '시청 앞 동상은 동화가 도시 한복판에 서 있는 증거다. 브레멘으로 향하던 네 동물의 여정은 연대와 새 삶의 상징이 되었다.',
     videoUrl: 'https://www.youtube.com/embed/kJQP7kiw5Fk',
+    localVideo: '/videos/bremen.mp4',
     costumeId: 'bremen_ears',
     costumeName: COSTUME_CATALOG.bremen_ears.name,
     costumeColor: COSTUME_CATALOG.bremen_ears.color,

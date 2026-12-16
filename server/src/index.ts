@@ -9,9 +9,7 @@ interface PlayerState {
   x: number
   z: number
   rotY: number
-  costume: string | null
-  accessory: string | null
-  hat: string | null
+  character: string
 }
 
 const PORT = Number(process.env.PORT ?? 4522)
@@ -49,9 +47,7 @@ io.on('connection', (socket) => {
     x: -6,
     z: 6,
     rotY: 0,
-    costume: null,
-    accessory: null,
-    hat: null,
+    character: 'casual_male',
   }
   players.set(socket.id, player)
 
@@ -61,9 +57,7 @@ io.on('connection', (socket) => {
   socket.on('join', (payload: Partial<PlayerState>) => {
     Object.assign(player, {
       name: String(payload.name ?? player.name).slice(0, 16),
-      costume: payload.costume ?? null,
-      accessory: payload.accessory ?? null,
-      hat: payload.hat ?? null,
+      character: String(payload.character ?? player.character).slice(0, 32),
       x: Number.isFinite(Number(payload.x)) ? Number(payload.x) : player.x,
       z: Number.isFinite(Number(payload.z)) ? Number(payload.z) : player.z,
       rotY: Number.isFinite(Number(payload.rotY)) ? Number(payload.rotY) : player.rotY,
@@ -76,9 +70,7 @@ io.on('connection', (socket) => {
   socket.on('profile', (payload: Partial<PlayerState>) => {
     Object.assign(player, {
       name: String(payload.name ?? player.name).slice(0, 16),
-      costume: payload.costume ?? null,
-      accessory: payload.accessory ?? null,
-      hat: payload.hat ?? null,
+      character: String(payload.character ?? player.character).slice(0, 32),
     })
     players.set(socket.id, player)
     socket.broadcast.emit('player:update', player)

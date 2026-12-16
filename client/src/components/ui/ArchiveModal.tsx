@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { rewardLabel } from '../../data/characters'
 import { getSpotById } from '../../data/literarySpots'
 import { useGameStore } from '../../store/gameStore'
 
@@ -80,7 +81,7 @@ function CurationPlayer({
             src={localVideo}
             controls
             playsInline
-            preload="metadata"
+            preload="auto"
             onTimeUpdate={(e) => {
               const el = e.currentTarget
               if (!el.duration || !Number.isFinite(el.duration)) return
@@ -155,7 +156,7 @@ export function ArchiveModal() {
         const next = Math.min(100, p + 2)
         if (next >= 100) {
           setWatched(true)
-          unlockSpotRewards(spot.id, spot.costumeId)
+          unlockSpotRewards(spot.id)
         }
         return next
       })
@@ -209,7 +210,7 @@ export function ArchiveModal() {
                   if (ended || pct >= 95) {
                     setWatched(true)
                     setProgress(100)
-                    unlockSpotRewards(spot.id, spot.costumeId)
+                    unlockSpotRewards(spot.id)
                   }
                 }}
               />
@@ -232,8 +233,8 @@ export function ArchiveModal() {
 
             {(watched || alreadyUnlocked) && (
               <div className="mt-4 rounded-xl border border-[#b08d57]/35 bg-[#b08d57]/10 px-4 py-3 font-serif text-sm text-[#2c2418]">
-                여권 스탬프 <strong>{spot.stampLabel}</strong> 과 의상{' '}
-                <strong>{spot.costumeName}</strong> 이 해금되었습니다.
+                여권 스탬프 <strong>{spot.stampLabel}</strong> 과 변신 스킨{' '}
+                <strong>{rewardLabel(spot.id)}</strong> 이 해금되었습니다.
               </div>
             )}
           </div>
@@ -269,7 +270,7 @@ export function ArchiveModal() {
             <button
               type="button"
               onClick={() => {
-                unlockSpotRewards(spot.id, spot.costumeId)
+                unlockSpotRewards(spot.id)
                 setWatched(true)
                 setProgress(100)
               }}

@@ -4,6 +4,7 @@ import { SceneErrorBoundary } from './components/SceneErrorBoundary'
 import { ChatPanel } from './components/ui/ChatPanel'
 import { HUD } from './components/ui/HUD'
 import { LoadOverlay } from './components/ui/LoadOverlay'
+import { StartGate } from './components/ui/StartGate'
 import { useRealtime } from './hooks/useRealtime'
 
 export default function App() {
@@ -31,6 +32,7 @@ export default function App() {
         onlineCount={onlineCount}
         connectionMode={mode}
       />
+      <StartGate />
     </div>
   )
 }
